@@ -64,7 +64,10 @@ export const ENV = {
   get GEMINI_KEYS(): string[] {
     syncEnvFile();
     const mainKey = (process.env.GEMINI_API_KEY || '').trim();
-    const rawList = (process.env.GEMINI_KEYS || '').split(',').map((k) => k.trim()).filter(Boolean);
+    const rawList = (process.env.GEMINI_KEYS || '')
+      .split(/[\s,;]+/)
+      .map((k) => k.trim())
+      .filter(Boolean);
     const combined = [mainKey, ...rawList].filter(Boolean);
     const unique = combined.filter((v, i, a) => a.indexOf(v) === i);
     return unique;
@@ -75,6 +78,6 @@ export const ENV = {
   },
   get GEMINI_IMAGE_MODEL(): string {
     syncEnvFile();
-    return (process.env.GEMINI_IMAGE_MODEL || '').trim() || 'gemini-2.5-flash-image';
+    return (process.env.GEMINI_IMAGE_MODEL || '').trim() || 'gemini-3.1-flash-image';
   },
 };

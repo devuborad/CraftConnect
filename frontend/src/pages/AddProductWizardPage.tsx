@@ -604,8 +604,8 @@ export const AddProductWizardPage: React.FC = () => {
             <div className="space-y-3.5 text-xs">
               <div>
                 <h4 className="font-display font-bold text-lg text-stone-900">{catalogue?.titleEn}</h4>
-                {catalogue?.titleHindi && <p className="text-stone-500 text-xs">{catalogue.titleHindi}</p>}
-                {catalogue?.titleGujarati && <p className="text-stone-500 text-xs">{catalogue.titleGujarati}</p>}
+                {catalogue?.titleHi && <p className="text-stone-500 text-xs">{catalogue.titleHi}</p>}
+                {catalogue?.titleGu && <p className="text-stone-500 text-xs">{catalogue.titleGu}</p>}
               </div>
 
               {/* Pricing Breakdown Summary Cards */}
@@ -728,10 +728,13 @@ export const AddProductWizardPage: React.FC = () => {
             <button
               onClick={() => {
                 setPhotoUrl('');
+                setSelectedImageFile(null);
                 setEnhancedPhotoUrl('');
                 setRawStoryText('');
                 setCatalogue(null);
-                setPrice(2499);
+                setCatalogueError(null);
+                setPricingResult(null);
+                setPrice(499);
                 setCurrentStep(1);
               }}
               className="w-full sm:w-auto bg-amber-100 hover:bg-amber-200 active:scale-95 text-[#C85A32] px-6 py-3 rounded-2xl font-bold text-xs transition-all cursor-pointer"

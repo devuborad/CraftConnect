@@ -368,33 +368,26 @@ Return ONLY a valid raw JSON object with exactly these fields:
       }
 
       const parsed = JSON.parse(jsonMatch[0]);
+      const titleEn = (parsed.title || parsed.titleEn || '').trim();
+      const descriptionEn = (parsed.descriptionEn || '').trim();
 
-      // Validate required fields
-      const requiredFields: (keyof CatalogueAIOutput)[] = [
-        'title', 'titleGujarati', 'titleHindi', 'category',
-        'material', 'craftType', 'origin',
-        'descriptionEn', 'descriptionHi', 'descriptionGu'
-      ];
-
-      for (const field of requiredFields) {
-        if (!parsed[field] || typeof parsed[field] !== 'string') {
-          const err: any = new Error(`JSON validation failed: missing or invalid required field '${field}'`);
-          err.statusCode = 502;
-          throw err;
-        }
+      if (!titleEn || !descriptionEn) {
+        const err: any = new Error('JSON validation failed: missing product title or description.');
+        err.statusCode = 502;
+        throw err;
       }
 
       const output: CatalogueAIOutput = {
-        title: parsed.title,
-        titleGujarati: parsed.titleGujarati,
-        titleHindi: parsed.titleHindi,
-        category: parsed.category,
-        material: parsed.material,
-        craftType: parsed.craftType,
-        origin: parsed.origin,
-        descriptionEn: parsed.descriptionEn,
-        descriptionHi: parsed.descriptionHi,
-        descriptionGu: parsed.descriptionGu,
+        title: titleEn,
+        titleGujarati: (parsed.titleGujarati || parsed.titleGu || '').trim() || 'હસ્તનિર્મિત વસ્તુ',
+        titleHindi: (parsed.titleHindi || parsed.titleHi || '').trim() || 'हस्तनिर्मित उत्पाद',
+        category: (typeof parsed.category === 'string' && parsed.category.trim()) ? parsed.category.trim() : 'Handicrafts',
+        material: (typeof parsed.material === 'string' && parsed.material.trim()) ? parsed.material.trim() : 'Not specified',
+        craftType: (typeof parsed.craftType === 'string' && parsed.craftType.trim()) ? parsed.craftType.trim() : (input.craftType || 'Not specified'),
+        origin: (typeof parsed.origin === 'string' && parsed.origin.trim()) ? parsed.origin.trim() : 'Not specified',
+        descriptionEn,
+        descriptionHi: (typeof parsed.descriptionHi === 'string' && parsed.descriptionHi.trim()) ? parsed.descriptionHi.trim() : descriptionEn,
+        descriptionGu: (typeof parsed.descriptionGu === 'string' && parsed.descriptionGu.trim()) ? parsed.descriptionGu.trim() : descriptionEn,
       };
 
       await this.logActivity(userId, 'catalogue', 'success', Date.now() - startTime);
@@ -475,7 +468,8 @@ Respond with ONLY a raw JSON object:
           } catch (err: any) {
             const is429 = err.message?.includes('429') || err.message?.includes('Quota exceeded') || err.message?.includes('RESOURCE_EXHAUSTED');
             if (is429) {
-              console.warn(`[Gemini AI] Rate limit (429) notice on model '${mName}'. Fallback description ready.`);
+              console.warn(`[Gemini AI] Rate limit (429) on key (${apiKey.substring(0, 12)}...) model '${mName}'. Rotating key...`);
+              markKeyQuotaExceeded(apiKey);
               break;
             } else {
               console.warn(`⚠️ Gemini AI description enhancement notice (${mName}):`, err.message || err);
