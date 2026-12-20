@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sparkles, X, Send, Volume2, ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../services/api';
 
 export const CraftMateAssistant: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -43,15 +44,23 @@ export const CraftMateAssistant: React.FC = () => {
     }, 600);
   };
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
 
-    setMessages((prev) => [...prev, { sender: 'user', text: inputText }]);
-    const currentInput = inputText;
+    const currentInput = inputText.trim();
+    setMessages((prev) => [...prev, { sender: 'user', text: currentInput }]);
     setInputText('');
 
-    setTimeout(() => {
+    try {
+      const res = await api.sendCraftMateMessage(currentInput);
+      const chatData = res.data as { reply?: string } | undefined;
+      const replyText =
+        res.success && chatData?.reply
+          ? chatData.reply
+          : `Great question about "${currentInput}". CraftMate AI recommends using voice recording in your natural language for 10x faster product cataloguing!`;
+      setMessages((prev) => [...prev, { sender: 'ai', text: replyText }]);
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
@@ -59,7 +68,7 @@ export const CraftMateAssistant: React.FC = () => {
           text: `Great question about "${currentInput}". CraftMate AI recommends using voice recording in your natural language for 10x faster product cataloguing!`
         }
       ]);
-    }, 800);
+    }
   };
 
   return (

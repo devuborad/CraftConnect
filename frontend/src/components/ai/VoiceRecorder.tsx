@@ -404,6 +404,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscriptComple
                   Describe what you made, materials used, colors, and craft process.
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => onTranscriptComplete('', selectedLang)}
+                className="text-xs font-bold text-stone-600 hover:text-[#C85A32] underline cursor-pointer pt-1"
+              >
+                Or skip voice &amp; analyze craft photo directly with AI →
+              </button>
             </div>
           )}
 
@@ -453,6 +460,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscriptComple
                 <Square className="w-4 h-4 fill-white" />
                 <span>Stop Recording</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onTranscriptComplete('', selectedLang)}
+                className="text-xs font-bold text-stone-600 hover:text-[#C85A32] underline cursor-pointer pt-1"
+              >
+                Or skip voice &amp; analyze craft photo directly with AI →
+              </button>
             </div>
           )}
 
@@ -493,6 +507,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscriptComple
                 <span>✨ Generate AI Product Catalogue</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+              <button
+                type="button"
+                onClick={() => onTranscriptComplete('', selectedLang)}
+                className="text-xs font-bold text-stone-600 hover:text-[#C85A32] underline cursor-pointer pt-1"
+              >
+                Or skip voice &amp; analyze craft photo directly with AI →
+              </button>
             </div>
           )}
         </div>
@@ -529,6 +550,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onTranscriptComple
             <Sparkles className="w-4 h-4 text-amber-300" />
             <span>✨ Generate AI Product Catalogue</span>
             <ArrowRight className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTranscriptComplete('', selectedLang)}
+            className="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 py-2.5 rounded-2xl font-bold text-xs flex items-center justify-center space-x-1.5 border border-stone-200 transition-all cursor-pointer"
+          >
+            <span>Skip Story &amp; Analyze Craft Photo Only with AI →</span>
           </button>
         </div>
       )}

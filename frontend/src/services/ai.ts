@@ -394,13 +394,29 @@ export const aiService = {
       const res = await api.getPricingRecommendation(costs);
       if (res.success && res.data) {
         const d = res.data as any;
+        const rec = Math.round(Number(d.recommendedPrice) || 0);
+        const minP = Math.round(d.marketMin || d.marketRange?.min || Math.round(d.totalCost * 1.3));
+        const maxP = Math.round(d.marketMax || d.marketRange?.max || Math.round(d.totalCost * 2.2));
         return {
-          totalCost: d.totalCost,
-          recommendedPrice: d.recommendedPrice,
-          marketRange: {
-            min: d.marketMin || d.marketRange?.min || Math.round(d.totalCost * 1.3),
-            max: d.marketMax || d.marketRange?.max || Math.round(d.totalCost * 2.2),
+          suggestedRetailPrice: rec,
+          suggestedB2BPrice: Math.round(rec * 0.8),
+          minimumRecommendedPrice: minP,
+          currency: 'INR',
+          reasoning: {
+            en: d.reasoning || 'Calculated by CraftConnect AI Estimator',
+            hi: d.reasoning || 'CraftConnect AI द्वारा अनुशंसित मूल्य।',
+            gu: d.reasoning || 'CraftConnect AI દ્વારા ભલામણ કરેલ ભાવ.',
           },
+          factors: d.breakdown || ['Production Cost', 'Artisan Margin'],
+          bulkPricing: [
+            { minQuantity: 1, maxQuantity: 9, pricePerUnit: rec },
+            { minQuantity: 10, maxQuantity: 49, pricePerUnit: Math.round(rec * 0.8) },
+            { minQuantity: 50, maxQuantity: 99, pricePerUnit: Math.round(rec * 0.75) },
+            { minQuantity: 100, maxQuantity: null, pricePerUnit: minP },
+          ],
+          totalCost: d.totalCost,
+          recommendedPrice: rec,
+          marketRange: { min: minP, max: maxP },
           confidence: Math.round((d.confidence <= 1 ? d.confidence * 100 : d.confidence) || 85),
           breakdown: d.breakdown || [
             `Total direct production cost of ₹${d.totalCost} considered`,
@@ -420,6 +436,22 @@ export const aiService = {
     const maxRange = Math.round(recommendedPrice * 1.15);
 
     return {
+      suggestedRetailPrice: recommendedPrice,
+      suggestedB2BPrice: Math.round(recommendedPrice * 0.8),
+      minimumRecommendedPrice: minRange,
+      currency: 'INR',
+      reasoning: {
+        en: 'Fair artisan margin calculated from production costs.',
+        hi: 'उत्पादन लागत के आधार पर उचित कारीगर मूल्य।',
+        gu: 'ઉત્પાદન ખર્ચના આધારે વાજબી કારીગર ભાવ.',
+      },
+      factors: ['Raw Materials', 'Labor Intensity', 'Packaging'],
+      bulkPricing: [
+        { minQuantity: 1, maxQuantity: 9, pricePerUnit: recommendedPrice },
+        { minQuantity: 10, maxQuantity: 49, pricePerUnit: Math.round(recommendedPrice * 0.8) },
+        { minQuantity: 50, maxQuantity: 99, pricePerUnit: Math.round(recommendedPrice * 0.75) },
+        { minQuantity: 100, maxQuantity: null, pricePerUnit: minRange },
+      ],
       totalCost,
       recommendedPrice,
       marketRange: { min: minRange, max: maxRange },
