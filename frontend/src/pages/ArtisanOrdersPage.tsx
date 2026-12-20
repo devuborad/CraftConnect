@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { inquiryService } from '../services/inquiries';
+import { productService } from '../services/products';
 import type { BulkInquiry } from '../types';
 import { 
   Clock, 
@@ -37,12 +38,29 @@ export const ArtisanOrdersPage: React.FC = () => {
 
   useEffect(() => {
     loadOrders();
+
+    const handleSync = () => loadOrders();
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('craft_inquiries_updated', handleSync);
+    window.addEventListener('focus', loadOrders);
+
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('craft_inquiries_updated', handleSync);
+      window.removeEventListener('focus', loadOrders);
+    };
   }, [currentUser]);
 
   const handleAction = async (id: string, action: 'ACCEPTED' | 'DECLINED' | 'DISPATCHED') => {
     const targetOrder = orders.find((item) => item.id === id);
-    await inquiryService.updateStatus(id, action);
+    const cancelReason = `Artisan ${userName || 'Artisan'} was unable to fulfill this direct order at this time and has cancelled it.`;
+    await inquiryService.updateStatus(id, action, undefined, action === 'DECLINED' ? cancelReason : `Artisan marked order as ${action.toLowerCase()}`, 'ARTISAN', userName);
     
+    // If order was cancelled, restore stock for the artisan
+    if (action === 'DECLINED' && targetOrder) {
+      await productService.restoreStock(targetOrder.productId, targetOrder.quantity || 1);
+    }
+
     // If dispatched or declined, remove from active list and archive into history
     if (action === 'DISPATCHED' || action === 'DECLINED') {
       setOrders((prev) => prev.filter((item) => item.id !== id));
@@ -62,6 +80,14 @@ export const ArtisanOrdersPage: React.FC = () => {
           type: 'order',
           link: '/buyer/dashboard'
         });
+      } else if (action === 'DECLINED') {
+        addNotification({
+          targetRole: 'BUYER',
+          title: 'Direct Order Cancelled ❌',
+          message: `${targetOrder.artisanName} was unable to fulfill order for "${targetOrder.productTitle}" and cancelled the order.`,
+          type: 'order',
+          link: '/buyer/dashboard'
+        });
       } else if (action === 'DISPATCHED') {
         addNotification({
           targetRole: 'BUYER',
@@ -75,6 +101,8 @@ export const ArtisanOrdersPage: React.FC = () => {
 
     if (action === 'DISPATCHED') {
       showToast(`Order Dispatched & Moved to History 📜`, 'Completed order archived in History Archive.', 'success');
+    } else if (action === 'DECLINED') {
+      showToast(`Order #${id.slice(-4)} Cancelled & Archived ❌`, 'Buyer notified in real-time.', 'info');
     } else {
       showToast(`Order #${id.slice(-4)} updated as ${action.toLowerCase()}!`, 'Buyer notified in real-time.', 'success');
     }
@@ -301,24 +329,41 @@ export const ArtisanOrdersPage: React.FC = () => {
                       <span>{ord.createdAt}</span>
                     </span>
 
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {ord.status === 'NEW' && (
-                        <button
-                          onClick={() => handleAction(ord.id, 'ACCEPTED')}
-                          className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer"
-                        >
-                          Confirm & Pack Order
-                        </button>
+                        <>
+                          <button
+                            onClick={() => handleAction(ord.id, 'ACCEPTED')}
+                            className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer flex items-center space-x-1"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Confirm & Pack Order</span>
+                          </button>
+                          <button
+                            onClick={() => handleAction(ord.id, 'DECLINED')}
+                            className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer transition-colors"
+                          >
+                            Cancel Order ✕
+                          </button>
+                        </>
                       )}
 
                       {ord.status === 'ACCEPTED' && (
-                        <button
-                          onClick={() => handleAction(ord.id, 'DISPATCHED')}
-                          className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1 cursor-pointer"
-                        >
-                          <Truck className="w-3.5 h-3.5" />
-                          <span>Dispatch Package</span>
-                        </button>
+                        <>
+                          <button
+                            onClick={() => handleAction(ord.id, 'DISPATCHED')}
+                            className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1 cursor-pointer"
+                          >
+                            <Truck className="w-3.5 h-3.5" />
+                            <span>Dispatch Package</span>
+                          </button>
+                          <button
+                            onClick={() => handleAction(ord.id, 'DECLINED')}
+                            className="bg-stone-100 hover:bg-red-50 text-stone-600 hover:text-red-600 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                          >
+                            Cancel Order
+                          </button>
+                        </>
                       )}
 
                       {ord.status === 'DISPATCHED' && (

@@ -37,11 +37,13 @@ export const ArtisanCatalogueAnalyticsPage: React.FC = () => {
 
   const loadData = async () => {
     setLoading(true);
-    const all = await productService.getProducts();
-    const artisanProds = all.filter(
-      (p) => p.artisanId === currentUser?.id || p.artisanName?.toLowerCase() === currentUser?.name?.toLowerCase()
-    );
-    setProducts(artisanProds.length > 0 ? artisanProds : all.slice(0, 4));
+    const prods = await productService.getMyProducts();
+    if (prods.length > 0) {
+      setProducts(prods);
+    } else {
+      const all = await productService.getProducts();
+      setProducts(all.slice(0, 4));
+    }
     setLoading(false);
   };
 
@@ -53,17 +55,15 @@ export const ArtisanCatalogueAnalyticsPage: React.FC = () => {
     }
     loadData();
 
-    // Listen for storage changes
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'craft_live_products' || !e.key) {
-        loadData();
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
+    // Listen for storage & product stock updates in real-time
+    const handleSync = () => loadData();
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('craft_products_updated', handleSync);
     window.addEventListener('focus', loadData);
 
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('craft_products_updated', handleSync);
       window.removeEventListener('focus', loadData);
     };
   }, [currentUser, role, navigate, showToast]);
@@ -74,9 +74,9 @@ export const ArtisanCatalogueAnalyticsPage: React.FC = () => {
     const pendingCount = products.filter((p) => p.status === 'Pending').length;
     const draftCount = products.filter((p) => p.status === 'Draft').length;
 
-    const totalStockUnits = products.reduce((sum, p) => sum + (p.stock !== undefined ? p.stock : 10), 0);
+    const totalStockUnits = products.reduce((sum, p) => sum + (p.stock !== undefined ? p.stock : 0), 0);
     const totalInventoryValue = products.reduce(
-      (sum, p) => sum + ((p.stock !== undefined ? p.stock : 10) * p.price),
+      (sum, p) => sum + ((p.stock !== undefined ? p.stock : 0) * p.price),
       0
     );
 
@@ -91,7 +91,7 @@ export const ArtisanCatalogueAnalyticsPage: React.FC = () => {
         acc[cat] = { count: 0, stock: 0, value: 0 };
       }
       acc[cat].count += 1;
-      const stock = p.stock !== undefined ? p.stock : 10;
+      const stock = p.stock !== undefined ? p.stock : 0;
       acc[cat].stock += stock;
       acc[cat].value += (stock * p.price);
       return acc;
@@ -344,7 +344,7 @@ AI Enhanced Products: ${stats.aiEnhancedCount} items
                 </thead>
                 <tbody className="divide-y divide-stone-200 text-xs sm:text-sm">
                   {products.map((p) => {
-                    const stock = p.stock !== undefined ? p.stock : 10;
+                    const stock = p.stock !== undefined ? p.stock : 0;
                     const itemValue = stock * p.price;
 
                     return (
@@ -375,7 +375,7 @@ AI Enhanced Products: ${stats.aiEnhancedCount} items
                         </td>
 
                         <td className="p-4 sm:p-5 font-bold text-stone-900">
-                          {stock} units
+                          {stock} {stock === 1 ? 'unit' : 'units'}
                         </td>
 
                         <td className="p-4 sm:p-5 font-extrabold text-stone-900">

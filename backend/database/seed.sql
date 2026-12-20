@@ -30,19 +30,17 @@ INSERT INTO buyers (id, user_id, company_name, location, buyer_type) VALUES
 
 -- Seed Products
 INSERT INTO products (id, artisan_id, category_id, name, name_gujarati, name_hindi, description_en, description_hi, description_gu, material, craft_type, origin, original_image_url, enhanced_image_url, price, stock_quantity, status, views_count) VALUES
-('prod-prit-1', 'art-prit', 'cat-1', 'Authentic Handwoven Patola Cotton Saree', 'હાથથી વણેલી પટોળા કોટન સાડી', 'हाथ से बुनी पटोला कॉटन साड़ी', 'Exquisite handwoven Patola saree featuring traditional geometric motifs woven with natural dyes by master weavers.', 'प्राकृतिक रंगों से बनी प्रामाणिक हाथ से बुनी पटोला साड़ी।', 'ઓરિજિનલ પટોળા કોટન સાડી.', 'Pure Organic Cotton', 'Handloom Double Ikkat', 'Patan, Gujarat', 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800', 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&q=80&w=800', 4499.00, 12, 'published', 285),
 ('prod-prit-2', 'art-prit', 'cat-2', 'Handcrafted Terracotta Clay Water Jug (Matka)', 'હાથથી બનાવેલો માટીનો કૂજો', 'हाथ से बना मिट्टी का मटका', 'Eco-friendly natural red clay water vessel with hand-carved ethnic motifs. Keeps water naturally cool and fresh.', 'प्राकृतिक रूप से पानी को ठंडा रखने वाला पर्यावरण के अनुकूल मिट्टी का घड़ा।', 'પાણીને કુદરતી રીતે ઠંડુ રાખવા માટે ઓર્ગેનિક લાલ માટીમાંથી બનાવેલો માટલું.', 'Red Clay Terracotta', 'Wheel Throwing & Carving', 'Kutch, Gujarat', 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&q=80&w=800', 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&q=80&w=800', 899.00, 30, 'published', 210),
 ('prod-prit-3', 'art-prit', 'cat-2', 'Hand-Painted Blue Pottery Decorative Plates Set', 'હાથથી ચીતરેલ બ્લુ પોટ્રી પ્લેટ સેટ', 'हाथ से चित्रित ब्लू पॉटरी प्लेट सेट', 'Hand-painted ceramic blue pottery plate set featuring Persian floral art motifs.', 'पारंपरिक फूलों के डिज़ाइन से सजी हुई सुंदर ब्लू पॉटरी प्लेट सेट।', 'પરંપરાગત ફૂલોની ડિઝાઈન સાથે બનેલી સુંદર બ્લુ પોટ્રી પ્લેટ સેટ.', 'Ceramic & Quartz Glaze', 'Jaipur Blue Pottery', 'Rajasthan, India', 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&q=80&w=800', 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&q=80&w=800', 1499.00, 20, 'published', 450);
 
 -- Seed Product Costs
 INSERT INTO product_costs (id, product_id, raw_material_cost, labour_cost, packaging_cost, other_cost, total_cost) VALUES
-('cost-p1', 'prod-prit-1', 1200.00, 1500.00, 150.00, 100.00, 2950.00),
 ('cost-p2', 'prod-prit-2', 150.00, 300.00, 80.00, 40.00, 570.00);
 
 -- Seed Pricing Analysis
 INSERT INTO pricing_analysis (id, product_id, market_min, market_max, recommended_price, confidence, reasoning, data_source) VALUES
-('pa-p1', 'prod-prit-1', 3800.00, 5200.00, 4499.00, 88, 'Calculated based on double ikkat weaving technique and regional market benchmarks.', 'CraftConnect AI Market Estimator');
+('pa-p2', 'prod-prit-2', 750.00, 1100.00, 899.00, 92, 'Calculated based on terracotta craftsmanship and current market demand.', 'CraftConnect AI Market Estimator');
 
 -- Seed Bulk Inquiries
 INSERT INTO inquiries (id, buyer_id, artisan_id, product_id, quantity, target_price, message, delivery_location, status, counter_price) VALUES
-('inq-p1', 'buy-patel', 'art-prit', 'prod-prit-1', 25, 4200.00, 'We would like to place a bulk order for 25 Patola sarees for our store collection.', 'Ahmedabad, Gujarat', 'NEW', NULL);
+('inq-p1', 'buy-patel', 'art-prit', 'prod-prit-2', 25, 800.00, 'We would like to place a bulk order for 25 Terracotta Matkas for our store collection.', 'Ahmedabad, Gujarat', 'NEW', NULL);

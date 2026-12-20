@@ -9,6 +9,7 @@ export function getRotatedKeys(): string[] {
   const allKeys = ENV.GEMINI_KEYS;
   if (!allKeys || allKeys.length === 0) return [];
 
+  activeKeyIndex = activeKeyIndex % allKeys.length;
   const rotated: string[] = [];
   for (let i = 0; i < allKeys.length; i++) {
     const idx = (activeKeyIndex + i) % allKeys.length;
@@ -22,6 +23,8 @@ export function getRotatedKeys(): string[] {
  */
 export function markKeyQuotaExceeded(apiKey: string): void {
   const allKeys = ENV.GEMINI_KEYS;
+  if (!allKeys || allKeys.length === 0) return;
+  activeKeyIndex = activeKeyIndex % allKeys.length;
   const idx = allKeys.indexOf(apiKey);
   if (idx !== -1 && idx === activeKeyIndex) {
     const prevKey = allKeys[activeKeyIndex];

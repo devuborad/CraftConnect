@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Role, LanguageCode, Product, CartItem, AppNotification } from '../types';
 import { authService, safeSetLocalStorage } from '../services/authService';
@@ -172,7 +172,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saved || 'gu'; // Default to Gujarati or saved
   });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [savedProductIds, setSavedProductIds] = useState<string[]>(['prod-1', 'prod-3']);
+  const [savedProductIds, setSavedProductIds] = useState<string[]>(['prod-2', 'prod-3']);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
 
   // Initial cart populated safely
@@ -183,8 +183,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return [];
   });
 
-  // Notifications state
-  const [allNotifications, setAllNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  // Notifications state with localStorage persistence
+  const NOTIF_STORAGE_KEY = 'craft_live_notifications';
+
+  const [allNotifications, setAllNotifications] = useState<AppNotification[]>(() => {
+    try {
+      const raw = localStorage.getItem(NOTIF_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn('Could not read notifications from localStorage:', e);
+    }
+    return INITIAL_NOTIFICATIONS;
+  });
+
+  const saveNotificationsToStorage = (items: AppNotification[]) => {
+    try {
+      localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(items));
+    } catch (e) {
+      console.warn('Could not save notifications to localStorage:', e);
+    }
+  };
+
+  useEffect(() => {
+    const syncNotifs = () => {
+      try {
+        const raw = localStorage.getItem(NOTIF_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            setAllNotifications(parsed);
+          }
+        }
+      } catch (_) {}
+    };
+
+    window.addEventListener('storage', syncNotifs);
+    return () => {
+      window.removeEventListener('storage', syncNotifs);
+    };
+  }, []);
 
   const setCurrentUser = (user: RegisteredUser | null) => {
     setCurrentUserState(user);
@@ -286,34 +326,44 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [notifications]);
 
   const markNotificationAsRead = (id: string) => {
-    setAllNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-    );
+    setAllNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, isRead: true } : n));
+      saveNotificationsToStorage(next);
+      return next;
+    });
   };
 
   const markAllNotificationsAsRead = () => {
-    setAllNotifications((prev) =>
-      prev.map((n) => {
+    setAllNotifications((prev) => {
+      const next = prev.map((n) => {
         if (role === 'GUEST' || role === 'ADMIN' || n.targetRole === role || n.targetRole === 'ALL') {
           return { ...n, isRead: true };
         }
         return n;
-      })
-    );
+      });
+      saveNotificationsToStorage(next);
+      return next;
+    });
   };
 
   const clearAllNotifications = () => {
-    setAllNotifications((prev) =>
-      prev.filter((n) => {
+    setAllNotifications((prev) => {
+      const next = prev.filter((n) => {
         if (role === 'GUEST' || role === 'ADMIN') return false;
         return n.targetRole !== role && n.targetRole !== 'ALL';
-      })
-    );
+      });
+      saveNotificationsToStorage(next);
+      return next;
+    });
     showToast('Notifications Cleared', 'All live notifications removed for this account', 'info');
   };
 
   const removeNotification = (id: string) => {
-    setAllNotifications((prev) => prev.filter((n) => n.id !== id));
+    setAllNotifications((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      saveNotificationsToStorage(next);
+      return next;
+    });
   };
 
   const addNotification = (notif: {
@@ -326,7 +376,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }) => {
     const id = notif.id || `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     setAllNotifications((prev) => {
-      // Prevent duplicates
       if (prev.some((n) => n.id === id)) return prev;
 
       const newNotif: AppNotification = {
@@ -339,7 +388,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isRead: false,
         link: notif.link
       };
-      return [newNotif, ...prev];
+      const next = [newNotif, ...prev];
+      saveNotificationsToStorage(next);
+      return next;
     });
   };
 

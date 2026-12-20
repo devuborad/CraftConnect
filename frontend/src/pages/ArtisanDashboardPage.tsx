@@ -47,9 +47,13 @@ export const ArtisanDashboardPage: React.FC = () => {
     setProducts(prods);
 
     const allInqs = await inquiryService.getActiveInquiriesByArtisan(currentUser?.id, currentUser?.name);
-    // Strictly filter ONLY NEW inquiries/orders pending artisan action
-    const newDirectOrders = allInqs.filter((i) => i.type === 'DIRECT_ORDER' && (i.status === 'NEW' || !i.status));
-    const newBulkInquiries = allInqs.filter((i) => i.type !== 'DIRECT_ORDER' && (i.status === 'NEW' || !i.status));
+    // Filter inquiries and orders requiring Artisan action (new requests or buyer revised counters)
+    const newDirectOrders = allInqs.filter((i) => 
+      i.type === 'DIRECT_ORDER' && (i.status === 'NEW' || !i.status || (i.status === 'COUNTERED' && i.lastActor === 'BUYER'))
+    );
+    const newBulkInquiries = allInqs.filter((i) => 
+      i.type !== 'DIRECT_ORDER' && (i.status === 'NEW' || !i.status || (i.status === 'COUNTERED' && i.lastActor === 'BUYER'))
+    );
 
     setDirectOrders(newDirectOrders);
     setBulkInquiries(newBulkInquiries);
@@ -63,11 +67,16 @@ export const ArtisanDashboardPage: React.FC = () => {
     }
     loadDashboardData();
 
-    window.addEventListener('storage', loadDashboardData);
+    const handleSync = () => loadDashboardData();
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('craft_inquiries_updated', handleSync);
+    window.addEventListener('craft_products_updated', handleSync);
     window.addEventListener('focus', loadDashboardData);
 
     return () => {
-      window.removeEventListener('storage', loadDashboardData);
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('craft_inquiries_updated', handleSync);
+      window.removeEventListener('craft_products_updated', handleSync);
       window.removeEventListener('focus', loadDashboardData);
     };
   }, [currentUser, role, navigate, showToast]);

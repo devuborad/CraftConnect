@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { ModalPortal } from '../components/common/ModalPortal';
 import { inquiryService } from '../services/inquiries';
+import { productService } from '../services/products';
 import { 
   ShoppingBag, 
   Trash2, 
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react';
 
 export const CartPage: React.FC = () => {
-  const { cartItems, updateCartQuantity, removeFromCart, clearCart, cartSubtotal, cartCount, showToast, role, setRole, userName, currentUser } = useApp();
+  const { cartItems, updateCartQuantity, removeFromCart, clearCart, cartSubtotal, cartCount, showToast, addNotification, role, setRole, userName, currentUser } = useApp();
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   useBodyScrollLock(showCheckoutModal);
   const [orderComplete, setOrderComplete] = useState(false);
@@ -75,6 +76,26 @@ export const CartPage: React.FC = () => {
           pincode,
           paymentMethod,
           totalAmount: product.price * quantity,
+        });
+
+        // Decrement stock for artisan & recalculate inventory valuation
+        productService.decrementStock(product.id, quantity);
+
+        // Trigger real-time notifications
+        addNotification({
+          targetRole: 'BUYER',
+          title: 'Direct Craft Order Placed 🛍️',
+          message: `Your order for ${quantity}x "${product.title}" has been placed directly with artisan ${product.artisanName}.`,
+          type: 'order',
+          link: '/buyer/dashboard'
+        });
+
+        addNotification({
+          targetRole: 'ARTISAN',
+          title: 'New Direct Customer Order Received! ⚡',
+          message: `${buyerName} placed an order for ${quantity}x "${product.title}". Total: ₹${(product.price * quantity).toLocaleString('en-IN')}`,
+          type: 'order',
+          link: '/artisan/orders'
         });
       });
 

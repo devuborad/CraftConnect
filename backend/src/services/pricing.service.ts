@@ -17,6 +17,9 @@ export interface ProductPricingInput {
   descriptionHi?: string;
   descriptionGu?: string;
   productionCost?: number;
+  productCost?: number;
+  transportCost?: number;
+  packagingCost?: number;
   productSize?: string;
   quantity?: number;
   location?: string;
@@ -178,7 +181,7 @@ export class PricingService {
 
     // AI Pricing Analysis via Gemini
     const candidateKeys = getRotatedKeys();
-    const candidateModels = ['gemini-flash-latest', ENV.GEMINI_MODEL, 'gemini-3.6-flash', 'gemini-3.5-flash'].filter((v, i, a) => v && a.indexOf(v) === i);
+    const candidateModels = [ENV.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'].filter((v, i, a) => v && a.indexOf(v) === i);
 
     if (candidateKeys && candidateKeys.length > 0) {
       const prompt = `You are CraftConnect AI Pricing Specialist for Indian rural artisans.
@@ -331,8 +334,18 @@ Respond strictly with ONLY a raw JSON object:
     const material = input.material || 'Natural Materials';
     const origin = input.origin || 'India';
     const description = input.descriptionEn || input.descriptionHi || input.descriptionGu || '';
-    const hasProductionCost = input.productionCost !== undefined && input.productionCost !== null && !isNaN(Number(input.productionCost)) && Number(input.productionCost) > 0;
-    const prodCostNum = hasProductionCost ? Number(input.productionCost) : null;
+    const pCost = input.productCost !== undefined && input.productCost !== null && !isNaN(Number(input.productCost)) ? Number(input.productCost) : null;
+    const tCost = input.transportCost !== undefined && input.transportCost !== null && !isNaN(Number(input.transportCost)) ? Number(input.transportCost) : null;
+    const pkgCost = input.packagingCost !== undefined && input.packagingCost !== null && !isNaN(Number(input.packagingCost)) ? Number(input.packagingCost) : null;
+    const hasBreakdownCosts = pCost !== null || tCost !== null || pkgCost !== null;
+    const breakdownSum = (pCost || 0) + (tCost || 0) + (pkgCost || 0);
+
+    const hasExplicitProdCost = input.productionCost !== undefined && input.productionCost !== null && !isNaN(Number(input.productionCost)) && Number(input.productionCost) > 0;
+    const prodCostNum = hasExplicitProdCost
+      ? Number(input.productionCost)
+      : (hasBreakdownCosts && breakdownSum > 0 ? breakdownSum : null);
+    const hasProductionCost = prodCostNum !== null && prodCostNum > 0;
+
     const size = input.productSize ? input.productSize.trim() : null;
     const qty = input.quantity ? Number(input.quantity) : null;
     const location = input.location ? input.location.trim() : null;
@@ -345,10 +358,16 @@ Respond strictly with ONLY a raw JSON object:
       throw err;
     }
 
-    const candidateModels = ['gemini-flash-latest', ENV.GEMINI_MODEL, 'gemini-3.5-flash', 'gemini-3.6-flash'].filter((v, i, a) => v && a.indexOf(v) === i);
+    const candidateModels = [ENV.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'].filter((v, i, a) => v && a.indexOf(v) === i);
+
+    const costBreakdownParts = [
+      pCost !== null ? `Product Cost: ₹${pCost} INR` : null,
+      tCost !== null ? `Transport Cost: ₹${tCost} INR` : null,
+      pkgCost !== null ? `Packaging Cost: ₹${pkgCost} INR` : null,
+    ].filter(Boolean);
 
     const costSection = hasProductionCost
-      ? `Artisan-Provided Production Cost: ₹${prodCostNum} INR (Includes raw materials, labor, tools, and packaging)`
+      ? `Artisan-Provided Total Cost per Unit: ₹${prodCostNum} INR${costBreakdownParts.length > 0 ? ` (${costBreakdownParts.join(', ')})` : ''}`
       : `Production Cost: Not provided by artisan. Provide a realistic market-position estimate based on visible product complexity, materials, and regional Indian handicraft benchmarks. Clearly state in the reasoning that this is an estimate without artisan-specific direct costs.`;
 
     const extraSection = [
