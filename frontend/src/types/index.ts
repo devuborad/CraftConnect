@@ -94,7 +94,18 @@ export interface BulkInquiry {
   paymentMethod?: string;
   status: 'NEW' | 'ACCEPTED' | 'COUNTERED' | 'DECLINED' | 'DISPATCHED' | 'COMPLETED' | 'ARCHIVED';
   counterPrice?: number;
+  lastActor?: 'BUYER' | 'ARTISAN';
+  negotiationHistory?: Array<{
+    actor: 'BUYER' | 'ARTISAN';
+    actorName?: string;
+    price: number;
+    note?: string;
+    timestamp: string;
+  }>;
   isArchived?: boolean;
+  cancelledBy?: 'ARTISAN' | 'BUYER';
+  cancellationReason?: string;
+  cancelledAt?: string;
   completedAt?: string;
   createdAt: string;
 }

@@ -80,7 +80,8 @@ export const generateCatalogue = async (req: AuthRequest, res: Response): Promis
       data: result,
     });
   } catch (err: any) {
-    res.status(400).json({
+    const statusCode = err.statusCode || 500;
+    res.status(statusCode).json({
       success: false,
       message: err.message || 'Failed to generate catalogue with Gemini AI',
     });
@@ -150,6 +151,8 @@ export const generatePricing = async (req: AuthRequest, res: Response): Promise<
       descriptionHi,
       descriptionGu,
       productionCost,
+      productCost,
+      transportCost,
       rawMaterialCost,
       laborCost,
       packagingCost,
@@ -170,10 +173,20 @@ export const generatePricing = async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
+    const hasNewBreakdown =
+      productCost !== undefined ||
+      transportCost !== undefined ||
+      packagingCost !== undefined;
+
     // Determine production cost if explicit or if breakdown provided
     let calcProdCost: number | undefined = undefined;
     if (productionCost !== undefined && productionCost !== null && !isNaN(Number(productionCost))) {
       calcProdCost = Number(productionCost);
+    } else if (hasNewBreakdown) {
+      calcProdCost =
+        (Number(productCost) || 0) +
+        (Number(transportCost) || 0) +
+        (Number(packagingCost) || 0);
     } else if (rawMaterialCost || laborCost || packagingCost || otherCost) {
       calcProdCost =
         (Number(rawMaterialCost) || 0) +
@@ -182,10 +195,15 @@ export const generatePricing = async (req: AuthRequest, res: Response): Promise<
         (Number(otherCost) || 0);
     }
 
-    if (calcProdCost !== undefined && calcProdCost < 0) {
+    if (
+      (calcProdCost !== undefined && calcProdCost < 0) ||
+      (productCost !== undefined && Number(productCost) < 0) ||
+      (transportCost !== undefined && Number(transportCost) < 0) ||
+      (packagingCost !== undefined && Number(packagingCost) < 0)
+    ) {
       res.status(400).json({
         success: false,
-        message: 'Production cost cannot be negative.',
+        message: 'Costs cannot be negative.',
       });
       return;
     }
@@ -203,6 +221,9 @@ export const generatePricing = async (req: AuthRequest, res: Response): Promise<
         descriptionHi,
         descriptionGu,
         productionCost: calcProdCost,
+        productCost: productCost !== undefined && productCost !== '' ? Number(productCost) : undefined,
+        transportCost: transportCost !== undefined && transportCost !== '' ? Number(transportCost) : undefined,
+        packagingCost: packagingCost !== undefined && packagingCost !== '' ? Number(packagingCost) : undefined,
         productSize: productSize || size,
         quantity: quantity !== undefined ? Number(quantity) : undefined,
         location,

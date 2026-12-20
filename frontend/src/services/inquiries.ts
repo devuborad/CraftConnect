@@ -17,6 +17,7 @@ const getStoredInquiries = (): BulkInquiry[] => {
 const saveStoredInquiries = (items: BulkInquiry[]) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    window.dispatchEvent(new Event('craft_inquiries_updated'));
     window.dispatchEvent(new Event('storage'));
   } catch (e) {
     console.warn('Could not save inquiries to localStorage:', e);
@@ -35,6 +36,7 @@ const getStoredHistory = (): BulkInquiry[] => {
 const saveStoredHistory = (items: BulkInquiry[]) => {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+    window.dispatchEvent(new Event('craft_inquiries_updated'));
     window.dispatchEvent(new Event('storage'));
   } catch (e) {
     console.warn('Could not save history to localStorage:', e);
@@ -43,17 +45,25 @@ const saveStoredHistory = (items: BulkInquiry[]) => {
 
 export const inquiryService = {
   getInquiries: async (): Promise<BulkInquiry[]> => {
+    let apiData: BulkInquiry[] = [];
     try {
       const res = await api.getInquiries();
       if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-        saveStoredInquiries(res.data);
-        return res.data;
+        apiData = res.data;
       }
     } catch (e) {
       console.warn('Backend getInquiries fallback:', e);
     }
     const stored = getStoredInquiries();
-    return [...stored, ...MOCK_INQUIRIES];
+    const history = getStoredHistory();
+    const combined = [...stored, ...history, ...apiData, ...MOCK_INQUIRIES];
+    const map = new Map<string, BulkInquiry>();
+    for (const item of combined) {
+      if (item && item.id && !map.has(item.id)) {
+        map.set(item.id, item);
+      }
+    }
+    return Array.from(map.values());
   },
 
   getInquiriesByArtisan: async (artisanId?: string, artisanName?: string): Promise<BulkInquiry[]> => {
@@ -221,7 +231,9 @@ export const inquiryService = {
     id: string,
     status: 'ACCEPTED' | 'COUNTERED' | 'DECLINED' | 'DISPATCHED' | 'ARCHIVED',
     counterPrice?: number,
-    note?: string
+    note?: string,
+    actor?: 'BUYER' | 'ARTISAN',
+    actorName?: string
   ): Promise<BulkInquiry | undefined> => {
     try {
       await api.updateInquiryStatus(id, status, counterPrice);
@@ -229,17 +241,61 @@ export const inquiryService = {
       console.warn('Backend updateStatus fallback:', e);
     }
     const stored = getStoredInquiries();
-    const target = stored.find((i) => i.id === id) || MOCK_INQUIRIES.find((i) => i.id === id);
+    let target = stored.find((i) => i.id === id);
+    const mockTarget = MOCK_INQUIRIES.find((i) => i.id === id);
+
+    if (!target && mockTarget) {
+      target = mockTarget;
+      stored.unshift(target);
+    }
+
     if (target) {
       target.status = status as any;
-      if (counterPrice) target.counterPrice = counterPrice;
-      if (note) target.message = `${target.message || ''}\n[Update]: ${note}`;
+      if (counterPrice !== undefined && counterPrice !== null) {
+        target.counterPrice = counterPrice;
+      }
+      if (actor) {
+        target.lastActor = actor;
+      }
+      if (status === 'DECLINED') {
+        target.cancelledBy = actor || 'ARTISAN';
+        target.cancellationReason = note || (actor === 'ARTISAN' ? 'Cancelled by Artisan' : 'Cancelled by Buyer');
+        target.cancelledAt = new Date().toISOString();
+      }
+      if (note) {
+        target.message = `${target.message || ''}\n[${actor || 'Update'}]: ${note}`;
+      }
+
+      if (counterPrice && actor) {
+        if (!target.negotiationHistory) {
+          target.negotiationHistory = [];
+        }
+        target.negotiationHistory.push({
+          actor,
+          actorName: actorName || (actor === 'BUYER' ? target.buyerName : target.artisanName),
+          price: counterPrice,
+          note,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+      }
+
+      if (mockTarget) {
+        mockTarget.status = status as any;
+        if (counterPrice) mockTarget.counterPrice = counterPrice;
+        if (actor) mockTarget.lastActor = actor;
+        if (status === 'DECLINED') {
+          mockTarget.cancelledBy = target.cancelledBy;
+          mockTarget.cancellationReason = target.cancellationReason;
+          mockTarget.cancelledAt = target.cancelledAt;
+        }
+        if (target.negotiationHistory) mockTarget.negotiationHistory = target.negotiationHistory;
+      }
 
       if (status === 'DECLINED' || status === 'ARCHIVED') {
         const remaining = stored.filter((i) => i.id !== id);
         saveStoredInquiries(remaining);
 
-        const history = getStoredHistory();
+        const history = getStoredHistory().filter((i) => i.id !== id);
         history.unshift({ ...target });
         saveStoredHistory(history);
       } else {

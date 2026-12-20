@@ -6,3 +6,13 @@ dist
 .env.local
 uploads/
 backend/uploads/
+.venv/
+__pycache__/
+*.pyc
+ai-service/.venv/
+ai-service/models/
+ai-service/input/
+ai-service/output/
+ai-service/processed/
+ai-service/uploads/
+frontend/.vscode/

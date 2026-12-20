@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
-import { CraftMateAssistant } from './components/ai/CraftMateAssistant';
 import { Toast } from './components/common/Toast';
 
 import { LandingPage } from './pages/LandingPage';
@@ -92,7 +91,6 @@ export const App: React.FC = () => {
             <AnimatedRoutes />
           </main>
 
-          <CraftMateAssistant />
           <Footer />
         </div>
       </Router>

@@ -123,6 +123,28 @@ export function sanitizeFrontendCatalogue(item: any): CatalogueResult {
   };
 }
 
+function normalizeImageForUpload(blob: Blob, filename?: string): { file: File; name: string } {
+  const rawType = (blob.type || '').toLowerCase().split(';')[0].trim();
+  const lowerName = (filename || '').toLowerCase();
+
+  let mimeType = rawType;
+  if (!mimeType || mimeType === 'application/octet-stream' || mimeType === 'binary/octet-stream') {
+    if (lowerName.endsWith('.png')) mimeType = 'image/png';
+    else if (lowerName.endsWith('.webp')) mimeType = 'image/webp';
+    else if (lowerName.endsWith('.gif')) mimeType = 'image/gif';
+    else mimeType = 'image/jpeg';
+  } else if (mimeType === 'image/jpg' || mimeType === 'image/pjpeg' || mimeType === 'image/jfif') {
+    mimeType = 'image/jpeg';
+  } else if (mimeType === 'image/x-png') {
+    mimeType = 'image/png';
+  }
+
+  const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : mimeType.includes('gif') ? 'gif' : 'jpg';
+  const safeName = filename && /\.[a-z0-9]+$/i.test(filename) ? filename : `product.${ext}`;
+  const normalizedFile = new File([blob], safeName, { type: mimeType });
+  return { file: normalizedFile, name: safeName };
+}
+
 export const aiService = {
   enhanceImage: async (image: File | Blob | string, productId?: string): Promise<ImageStudioResult> => {
     let originalDisplayUrl = typeof image === 'string' ? image : '';
@@ -134,17 +156,19 @@ export const aiService = {
         if (image.startsWith('data:') || image.startsWith('http://') || image.startsWith('https://') || image.startsWith('blob:')) {
           const fetchRes = await fetch(image);
           const blob = await fetchRes.blob();
-          const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
-          formData.append('image', blob, `product.${ext}`);
+          const { file, name } = normalizeImageForUpload(blob);
+          formData.append('image', file, name);
         } else {
           formData.append('imageUrl', image);
         }
       } else if (image instanceof File) {
         originalDisplayUrl = URL.createObjectURL(image);
-        formData.append('image', image, image.name);
+        const { file, name } = normalizeImageForUpload(image, image.name);
+        formData.append('image', file, name);
       } else if (image instanceof Blob) {
         originalDisplayUrl = URL.createObjectURL(image);
-        formData.append('image', image, 'product.jpg');
+        const { file, name } = normalizeImageForUpload(image, 'product.jpg');
+        formData.append('image', file, name);
       }
 
       if (productId) {
@@ -211,63 +235,51 @@ export const aiService = {
     language: 'gu' | 'hi' | 'en' = 'gu',
     craftType?: string
   ): Promise<CatalogueResult> => {
-    try {
-      const formData = new FormData();
+    const formData = new FormData();
 
-      if (typeof image === 'string') {
-        let fullUrl = image;
-        if (image.startsWith('/')) {
-          const apiBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000';
-          fullUrl = `${apiBase}${image}`;
-        }
+    if (typeof image === 'string') {
+      let fullUrl = image;
+      if (image.startsWith('/')) {
+        const apiBase = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000';
+        fullUrl = `${apiBase}${image}`;
+      }
 
-        if (fullUrl.startsWith('data:') || fullUrl.startsWith('http://') || fullUrl.startsWith('https://') || fullUrl.startsWith('blob:')) {
-          try {
-            const fetchRes = await fetch(fullUrl);
-            const blob = await fetchRes.blob();
-            const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
-            formData.append('image', blob, `product.${ext}`);
-          } catch (e) {
-            formData.append('image', fullUrl);
+      if (fullUrl.startsWith('data:') || fullUrl.startsWith('http://') || fullUrl.startsWith('https://') || fullUrl.startsWith('blob:')) {
+        try {
+          const fetchRes = await fetch(fullUrl);
+          if (!fetchRes.ok) throw new Error(`HTTP ${fetchRes.status}`);
+          const blob = await fetchRes.blob();
+          if (blob.type && (blob.type.includes('text/html') || blob.type.includes('application/json'))) {
+            throw new Error(`Invalid fetched content type: ${blob.type}`);
           }
-        } else {
+          const { file, name } = normalizeImageForUpload(blob);
+          formData.append('image', file, name);
+        } catch {
           formData.append('image', fullUrl);
         }
-      } else if (image instanceof File) {
-        formData.append('image', image, image.name);
-      } else if (image instanceof Blob) {
-        formData.append('image', image, 'product.jpg');
+      } else {
+        formData.append('image', fullUrl);
       }
-
-      formData.append('transcript', (storyText || '').trim());
-      formData.append('language', language || 'gu');
-      if (craftType) {
-        formData.append('craftType', craftType);
-      }
-
-      const res = await api.generateCatalogue(formData);
-      if (res.success && res.data) {
-        return sanitizeFrontendCatalogue(res.data);
-      }
-    } catch (err) {
-      console.warn('[AI Service] Backend catalogue generation error, returning smart catalogue fallback:', err);
+    } else if (image instanceof File) {
+      const { file, name } = normalizeImageForUpload(image, image.name);
+      formData.append('image', file, name);
+    } else if (image instanceof Blob) {
+      const { file, name } = normalizeImageForUpload(image, 'product.jpg');
+      formData.append('image', file, name);
     }
 
-    const story = (storyText || '').trim();
-    const cleanTitle = story.length > 3 ? story.split('.')[0].slice(0, 45) : 'Handcrafted Artisan Product';
+    formData.append('transcript', (storyText || '').trim());
+    formData.append('language', language || 'gu');
+    if (craftType) {
+      formData.append('craftType', craftType);
+    }
 
-    return sanitizeFrontendCatalogue({
-      titleEn: cleanTitle,
-      titleHi: 'उत्कृष्ट हस्तनिर्मित कारीगरी उत्पाद',
-      titleGu: 'ઉત્કૃષ્ટ હસ્તનિર્મિત કારીગરી વસ્તુ',
-      category: 'Handicrafts',
-      material: 'Natural Organic Materials',
-      craftType: craftType || 'Heritage Handcraft',
-      origin: 'India',
-      descriptionEn: story ? `Handcrafted with authentic passion. ${story}` : 'Authentic handcrafted product made using traditional Indian artisan techniques.',
-      descriptionHi: story ? `प्रामाणिक हस्तनिर्मित उत्पाद। ${story}` : 'भारतीय कारीगरों द्वारा पारंपरिक तकनीकों से निर्मित प्रामाणिक उत्कृष्ट हस्तशिल्प।',
-      descriptionGu: story ? `અસલી હસ્તનિર્મિત વસ્તુ. ${story}` : 'ભારતીય કારીગરો દ્વારા પરંપરાગત શૈલીથી બનાવેલ અસલી અને ઉત્કૃષ્ટ હસ્તકળા.',
-    });
+    const res = await api.generateCatalogue(formData);
+    if (res.success && res.data) {
+      return sanitizeFrontendCatalogue(res.data);
+    }
+
+    throw new Error(res.message || 'Failed to generate product catalogue with Gemini AI.');
   },
 
   generateProductPricing: async (data: {
@@ -282,13 +294,26 @@ export const aiService = {
     descriptionHi?: string;
     descriptionGu?: string;
     productionCost?: number;
+    productCost?: number;
+    transportCost?: number;
+    packagingCost?: number;
     productSize?: string;
     quantity?: number;
     location?: string;
     productId?: string;
   }): Promise<PricingResult> => {
+    const computedCost =
+      data.productionCost !== undefined
+        ? data.productionCost
+        : (data.productCost !== undefined || data.transportCost !== undefined || data.packagingCost !== undefined)
+        ? (data.productCost || 0) + (data.transportCost || 0) + (data.packagingCost || 0)
+        : undefined;
+
     try {
-      const res = await api.generateProductPricing(data);
+      const res = await api.generateProductPricing({
+        ...data,
+        productionCost: computedCost,
+      });
       if (res.success && res.data) {
         const d = res.data as any;
         const retail = Math.round(Number(d.suggestedRetailPrice) || 0);
@@ -315,7 +340,7 @@ export const aiService = {
             { minQuantity: 100, maxQuantity: null, pricePerUnit: min },
           ],
           recommendedPrice: retail,
-          totalCost: data.productionCost || min,
+          totalCost: computedCost || min,
           marketRange: { min, max: retail },
         };
       }
@@ -323,7 +348,7 @@ export const aiService = {
       console.warn('[AI Service] Pricing API notice, using cost-backed fair trade estimator:', err);
     }
 
-    const costNum = data.productionCost && data.productionCost > 0 ? data.productionCost : undefined;
+    const costNum = computedCost && computedCost > 0 ? computedCost : undefined;
     const baseCost = costNum || 300;
     const min = Math.round(baseCost * (costNum ? 1.35 : 1.3));
     const b2b = Math.round(baseCost * (costNum ? 1.6 : 1.5));

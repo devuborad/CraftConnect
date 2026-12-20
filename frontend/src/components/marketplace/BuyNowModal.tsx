@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { ModalPortal } from '../common/ModalPortal';
 import { inquiryService } from '../../services/inquiries';
+import { productService } from '../../services/products';
 
 interface BuyNowModalProps {
   product: Product;
@@ -66,6 +67,9 @@ export const BuyNowModal: React.FC<BuyNowModalProps> = ({ product, onClose }) =>
         totalAmount: grandTotal,
       });
 
+      // Decrement stock for artisan & recalculate inventory valuation
+      productService.decrementStock(product.id, quantity);
+
       // Trigger Notifications
       addNotification({
         targetRole: 'BUYER',
@@ -80,7 +84,7 @@ export const BuyNowModal: React.FC<BuyNowModalProps> = ({ product, onClose }) =>
         title: `New Direct Buy Now Order! 🎉 (${generatedOrderId})`,
         message: `${fullName} bought ${quantity}x "${product.title}". Total payout: ₹${itemTotal.toLocaleString('en-IN')}`,
         type: 'order',
-        link: '/artisan/dashboard'
+        link: '/artisan/orders'
       });
 
       showToast(`Order Placed Successfully! 🎉`, `Order ${generatedOrderId} confirmed with ${product.artisanName}`, 'success');

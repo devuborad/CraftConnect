@@ -15,10 +15,34 @@ const getRemovedProductIds = (): Set<string> => {
   }
 };
 
+const isInvalidProduct = (p: Product | null | undefined): boolean => {
+  if (!p) return true;
+  if (p.id === 'prod-1' || p.id === 'prod-prit-1') return true;
+  const title = (p.title || (p as any).name || '').toLowerCase();
+  const desc = (p.descriptionEn || (p as any).description || '').toLowerCase();
+  const img = (p.originalImage || (p as any).originalImageUrl || p.enhancedImage || (p as any).enhancedImageUrl || '');
+  return (
+    title.includes('single ikat cotton saree') ||
+    title.includes('patola cotton saree') ||
+    (title.includes('patola') && title.includes('saree')) ||
+    img.includes('1610030469983-98e550d6193c') ||
+    title.includes('chaddi') ||
+    title.includes('cooling fan') ||
+    title.includes('novelty ac') ||
+    desc.includes('cooling fan') ||
+    desc.includes('chaddi')
+  );
+};
+
 const getStoredProducts = (): Product[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed: Product[] = raw ? JSON.parse(raw) : [];
+    const filtered = parsed.filter(p => p && p.id && !isInvalidProduct(p));
+    if (filtered.length !== parsed.length) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    }
+    return filtered;
   } catch {
     return [];
   }
@@ -26,7 +50,8 @@ const getStoredProducts = (): Product[] => {
 
 const saveStoredProducts = (products: Product[]) => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    const filtered = products.filter(p => !isInvalidProduct(p));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
     window.dispatchEvent(new Event('storage'));
   } catch (e) {
     console.warn('Could not save products to localStorage:', e);
@@ -52,25 +77,25 @@ export const productService = {
 
     // 1. First add stored products (newest created by user)
     for (const p of stored) {
-      if (p && p.id) productMap.set(p.id, p);
+      if (p && p.id && !isInvalidProduct(p)) productMap.set(p.id, p);
     }
 
     // 2. Add API products
     for (const p of apiProducts) {
-      if (p && p.id && !productMap.has(p.id)) {
+      if (p && p.id && !productMap.has(p.id) && !isInvalidProduct(p)) {
         productMap.set(p.id, p);
       }
     }
 
     // 3. Add seed MOCK_PRODUCTS
     for (const p of MOCK_PRODUCTS) {
-      if (p && p.id && !productMap.has(p.id)) {
+      if (p && p.id && !productMap.has(p.id) && !isInvalidProduct(p)) {
         productMap.set(p.id, p);
       }
     }
 
     const removedIds = getRemovedProductIds();
-    const all = Array.from(productMap.values()).filter((p) => !removedIds.has(p.id));
+    const all = Array.from(productMap.values()).filter((p) => !removedIds.has(p.id) && !isInvalidProduct(p));
     const currentUser = authService.getCurrentUser();
 
     // Dynamically synchronize products with current artisan's latest name, company/business name, avatar & location
@@ -217,7 +242,7 @@ export const productService = {
       status: 'Published',
       views: 1,
       inquiriesCount: 0,
-      stock: newProduct.stock || 5,
+      stock: newProduct.stock !== undefined ? newProduct.stock : 5,
       productionCost: newProduct.productionCost || Math.round((newProduct.price || 1999) * 0.55),
       recommendedPrice: newProduct.price || 1999,
       marketRange: newProduct.marketRange || { min: Math.round((newProduct.price || 1999) * 0.9), max: Math.round((newProduct.price || 1999) * 1.25) },
@@ -230,6 +255,11 @@ export const productService = {
     const updated = [created, ...stored.filter(p => p.id !== created.id)];
     saveStoredProducts(updated);
     MOCK_PRODUCTS.unshift(created);
+
+    try {
+      window.dispatchEvent(new Event('craft_products_updated'));
+      window.dispatchEvent(new Event('storage'));
+    } catch (_) {}
 
     return created;
   },
@@ -260,7 +290,7 @@ export const productService = {
         descriptionEn: newProduct.descriptionEn || 'Draft craft product.',
         descriptionHi: newProduct.descriptionHi,
         descriptionGu: newProduct.descriptionGu,
-        stockQuantity: newProduct.stock || 5,
+        stockQuantity: newProduct.stock !== undefined ? newProduct.stock : 5,
         status: 'draft',
       });
 
@@ -294,7 +324,7 @@ export const productService = {
       status: 'Draft',
       views: 0,
       inquiriesCount: 0,
-      stock: newProduct.stock || 5,
+      stock: newProduct.stock !== undefined ? newProduct.stock : 5,
       createdAt: new Date().toISOString()
     };
 
@@ -304,7 +334,117 @@ export const productService = {
     saveStoredProducts(updated);
     MOCK_PRODUCTS.unshift(created);
 
+    try {
+      window.dispatchEvent(new Event('craft_products_updated'));
+      window.dispatchEvent(new Event('storage'));
+    } catch (_) {}
+
     return created;
+  },
+
+  decrementStock: async (productId: string, quantity: number = 1): Promise<void> => {
+    // 1. Find product
+    const all = await productService.getProducts();
+    const target = all.find((p) => p.id === productId);
+    if (!target) return;
+
+    const currentStock = target.stock !== undefined ? target.stock : 10;
+    const newStock = Math.max(0, currentStock - quantity);
+
+    // 2. Update in MOCK_PRODUCTS
+    const mockIdx = MOCK_PRODUCTS.findIndex((p) => p.id === productId);
+    if (mockIdx !== -1) {
+      MOCK_PRODUCTS[mockIdx] = {
+        ...MOCK_PRODUCTS[mockIdx],
+        stock: newStock
+      };
+    }
+
+    // 3. Update or insert in localStorage stored products
+    const stored = getStoredProducts();
+    const existingStoredIdx = stored.findIndex((p) => p.id === productId);
+    let updatedStored: Product[];
+    if (existingStoredIdx !== -1) {
+      updatedStored = stored.map((p) =>
+        p.id === productId ? { ...p, stock: newStock } : p
+      );
+    } else {
+      updatedStored = [{ ...target, stock: newStock }, ...stored];
+    }
+    saveStoredProducts(updatedStored);
+
+    // 4. Dispatch event for instant UI update across all active dashboard & analytics components
+    try {
+      window.dispatchEvent(new Event('craft_products_updated'));
+      window.dispatchEvent(new Event('storage'));
+    } catch (_) {}
+  },
+
+  restoreStock: async (productId: string, quantity: number = 1): Promise<void> => {
+    const all = await productService.getProducts();
+    const target = all.find((p) => p.id === productId);
+    if (!target) return;
+
+    const currentStock = target.stock !== undefined ? target.stock : 10;
+    const newStock = currentStock + quantity;
+
+    const mockIdx = MOCK_PRODUCTS.findIndex((p) => p.id === productId);
+    if (mockIdx !== -1) {
+      MOCK_PRODUCTS[mockIdx] = {
+        ...MOCK_PRODUCTS[mockIdx],
+        stock: newStock
+      };
+    }
+
+    const stored = getStoredProducts();
+    const existingStoredIdx = stored.findIndex((p) => p.id === productId);
+    let updatedStored: Product[];
+    if (existingStoredIdx !== -1) {
+      updatedStored = stored.map((p) =>
+        p.id === productId ? { ...p, stock: newStock } : p
+      );
+    } else {
+      updatedStored = [{ ...target, stock: newStock }, ...stored];
+    }
+    saveStoredProducts(updatedStored);
+
+    try {
+      window.dispatchEvent(new Event('craft_products_updated'));
+      window.dispatchEvent(new Event('storage'));
+    } catch (_) {}
+  },
+
+  updateStock: async (productId: string, newStock: number): Promise<void> => {
+    const all = await productService.getProducts();
+    const target = all.find((p) => p.id === productId);
+    if (!target) return;
+
+    const stockVal = Math.max(0, newStock);
+
+    const mockIdx = MOCK_PRODUCTS.findIndex((p) => p.id === productId);
+    if (mockIdx !== -1) {
+      MOCK_PRODUCTS[mockIdx] = {
+        ...MOCK_PRODUCTS[mockIdx],
+        stock: stockVal
+      };
+    }
+
+    const stored = getStoredProducts();
+    const existingStoredIdx = stored.findIndex((p) => p.id === productId);
+    let updatedStored: Product[];
+    if (existingStoredIdx !== -1) {
+      updatedStored = stored.map((p) =>
+        p.id === productId ? { ...p, stock: stockVal } : p
+      );
+    } else {
+      updatedStored = [{ ...target, stock: stockVal }, ...stored];
+    }
+    saveStoredProducts(updatedStored);
+
+    try {
+      window.dispatchEvent(new Event('craft_products_updated'));
+      window.dispatchEvent(new Event('storage'));
+    } catch (_) {}
   },
 
   updateArtisanProducts: (
@@ -359,6 +499,7 @@ export const productService = {
     }
 
     try {
+      window.dispatchEvent(new Event('craft_products_updated'));
       window.dispatchEvent(new Event('storage'));
     } catch (_) {}
   },
@@ -391,6 +532,7 @@ export const productService = {
 
     // 5. Fire storage event so all pages & components instantly re-render
     try {
+      window.dispatchEvent(new Event('craft_products_updated'));
       window.dispatchEvent(new Event('storage'));
     } catch (_) {}
 

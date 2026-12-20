@@ -3,16 +3,37 @@ import multer from 'multer';
 import { enhanceProductImage, generateCatalogue, craftMateChat, generateDescriptions, generatePricing } from '../controllers/ai.controller.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.middleware.js';
 
+const ALLOWED_IMAGE_MIMETYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/pjpeg',
+  'image/jfif',
+  'image/png',
+  'image/x-png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'image/avif',
+]);
+
+const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|jfif|png|webp|gif|heic|heif|avif)$/i;
+
 const storage = multer.memoryStorage();
 const upload = multer({
   storage,
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-  fileFilter: (req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (allowed.includes(file.mimetype.toLowerCase())) {
+  fileFilter: (_req, file, cb) => {
+    const mime = (file.mimetype || '').toLowerCase().split(';')[0].trim();
+    const isAllowedMime = ALLOWED_IMAGE_MIMETYPES.has(mime) || mime.startsWith('image/');
+    const isOctetWithImageExt =
+      (!mime || mime === 'application/octet-stream' || mime === 'binary/octet-stream') &&
+      ALLOWED_IMAGE_EXTENSIONS.test(file.originalname || '');
+
+    if (isAllowedMime || isOctetWithImageExt) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid image format. Allowed formats: JPEG, PNG, WEBP.'));
+      cb(new Error(`Invalid image format (${mime || 'unknown'}). Allowed formats: JPEG, PNG, WEBP.`));
     }
   },
 });

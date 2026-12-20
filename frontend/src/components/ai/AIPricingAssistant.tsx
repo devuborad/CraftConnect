@@ -22,7 +22,9 @@ interface AIPricingAssistantProps {
   initialPricingResult?: PricingResult | null;
   initialPrice?: number;
   initialProductionCost?: number;
-  initialProductSize?: string;
+  initialProductCost?: number;
+  initialTransportCost?: number;
+  initialPackagingCost?: number;
   initialQuantity?: number;
   onPricingConfirmed: (
     confirmedPrice: number,
@@ -31,7 +33,9 @@ interface AIPricingAssistantProps {
       b2bPrice: number;
       minimumPrice: number;
       productionCost?: number;
-      productSize?: string;
+      productCost?: number;
+      transportCost?: number;
+      packagingCost?: number;
       quantity?: number;
       bulkPricing: BulkPricingTier[];
       result: PricingResult;
@@ -44,15 +48,26 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
   initialPricingResult,
   initialPrice,
   initialProductionCost,
-  initialProductSize,
+  initialProductCost,
+  initialTransportCost,
+  initialPackagingCost,
   initialQuantity,
   onPricingConfirmed,
 }) => {
-  // Input fields
-  const [productionCost, setProductionCost] = useState<string>(
-    initialProductionCost !== undefined && initialProductionCost !== null ? String(initialProductionCost) : ''
+  // Input fields: Product Cost, Transport Cost, Packaging Cost, Quantity
+  const [productCost, setProductCost] = useState<string>(
+    initialProductCost !== undefined && initialProductCost !== null
+      ? String(initialProductCost)
+      : initialProductionCost !== undefined && initialProductionCost !== null
+      ? String(initialProductionCost)
+      : ''
   );
-  const [productSize, setProductSize] = useState<string>(initialProductSize || '');
+  const [transportCost, setTransportCost] = useState<string>(
+    initialTransportCost !== undefined && initialTransportCost !== null ? String(initialTransportCost) : ''
+  );
+  const [packagingCost, setPackagingCost] = useState<string>(
+    initialPackagingCost !== undefined && initialPackagingCost !== null ? String(initialPackagingCost) : ''
+  );
   const [quantity, setQuantity] = useState<string>(
     initialQuantity !== undefined && initialQuantity !== null ? String(initialQuantity) : ''
   );
@@ -79,12 +94,21 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
     }
   }, []);
 
+  const getCostNumbers = () => {
+    const pCost = productCost.trim() !== '' ? Math.max(0, Number(productCost)) : undefined;
+    const tCost = transportCost.trim() !== '' ? Math.max(0, Number(transportCost)) : undefined;
+    const pkgCost = packagingCost.trim() !== '' ? Math.max(0, Number(packagingCost)) : undefined;
+    const hasAnyCost = pCost !== undefined || tCost !== undefined || pkgCost !== undefined;
+    const totalCost = hasAnyCost ? (pCost || 0) + (tCost || 0) + (pkgCost || 0) : undefined;
+    const qtyNum = quantity.trim() !== '' ? Math.max(1, Math.round(Number(quantity))) : undefined;
+    return { pCost, tCost, pkgCost, totalCost, qtyNum };
+  };
+
   const handleGeneratePricing = async () => {
     setLoading(true);
     setError(null);
 
-    const costNum = productionCost.trim() !== '' ? Number(productionCost) : undefined;
-    const qtyNum = quantity.trim() !== '' ? Number(quantity) : undefined;
+    const { pCost, tCost, pkgCost, totalCost: costNum, qtyNum } = getCostNumbers();
 
     try {
       const res = await aiService.generateProductPricing({
@@ -99,7 +123,9 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
         descriptionHi: catalogue?.descriptionHi,
         descriptionGu: catalogue?.descriptionGu,
         productionCost: costNum,
-        productSize: productSize.trim() || undefined,
+        productCost: pCost,
+        transportCost: tCost,
+        packagingCost: pkgCost,
         quantity: qtyNum,
       });
 
@@ -167,15 +193,16 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
 
   const handleConfirm = () => {
     if (!pricingResult) return;
-    const costNum = productionCost.trim() !== '' ? Number(productionCost) : undefined;
-    const qtyNum = quantity.trim() !== '' ? Number(quantity) : undefined;
+    const { pCost, tCost, pkgCost, totalCost: costNum, qtyNum } = getCostNumbers();
 
     onPricingConfirmed(retailPrice, {
       retailPrice,
       b2bPrice,
       minimumPrice,
       productionCost: costNum,
-      productSize: productSize.trim() || undefined,
+      productCost: pCost,
+      transportCost: tCost,
+      packagingCost: pkgCost,
       quantity: qtyNum,
       bulkPricing: bulkTiers,
       result: pricingResult,
@@ -225,11 +252,11 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-1">
-          {/* Production Cost */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs pt-1">
+          {/* 1. Product Cost */}
           <div>
             <label className="block text-stone-800 font-bold mb-1">
-              Production Cost (₹)
+              Product Cost (₹)
             </label>
             <div className="relative">
               <span className="absolute left-3 top-2.5 text-stone-400 font-bold">₹</span>
@@ -237,37 +264,62 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
                 type="number"
                 min="0"
                 placeholder="e.g. 180"
-                value={productionCost}
-                onChange={(e) => setProductionCost(e.target.value)}
+                value={productCost}
+                onChange={(e) => setProductCost(e.target.value)}
                 className="w-full bg-white border border-stone-300 rounded-xl pl-7 pr-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
               />
             </div>
             <p className="text-[10px] text-stone-500 mt-1">
-              Materials, tools, time & packaging
+              Raw materials &amp; making cost
             </p>
           </div>
 
-          {/* Product Size (Optional) */}
+          {/* 2. Transport Cost */}
           <div>
             <label className="block text-stone-800 font-bold mb-1">
-              Product Size / Dimensions <span className="text-stone-400 font-normal">(optional)</span>
+              Transport Cost (₹)
             </label>
-            <input
-              type="text"
-              placeholder="e.g. 12x8 inches, Medium"
-              value={productSize}
-              onChange={(e) => setProductSize(e.target.value)}
-              className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-medium focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
-            />
+            <div className="relative">
+              <span className="absolute left-3 top-2.5 text-stone-400 font-bold">₹</span>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 40"
+                value={transportCost}
+                onChange={(e) => setTransportCost(e.target.value)}
+                className="w-full bg-white border border-stone-300 rounded-xl pl-7 pr-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+              />
+            </div>
             <p className="text-[10px] text-stone-500 mt-1">
-              Height, diameter, or standard sizing
+              Shipping &amp; delivery expense
             </p>
           </div>
 
-          {/* Quantity (Optional) */}
+          {/* 3. Packaging Cost */}
           <div>
             <label className="block text-stone-800 font-bold mb-1">
-              Available Quantity / Batch <span className="text-stone-400 font-normal">(optional)</span>
+              Packaging Cost (₹)
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-2.5 text-stone-400 font-bold">₹</span>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 20"
+                value={packagingCost}
+                onChange={(e) => setPackagingCost(e.target.value)}
+                className="w-full bg-white border border-stone-300 rounded-xl pl-7 pr-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+              />
+            </div>
+            <p className="text-[10px] text-stone-500 mt-1">
+              Box, wrap &amp; safety material
+            </p>
+          </div>
+
+          {/* 4. Quantity */}
+          <div>
+            <label className="block text-stone-800 font-bold mb-1">
+              Quantity
             </label>
             <input
               type="number"
@@ -275,10 +327,10 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
               placeholder="e.g. 10"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-medium focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+              className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
             />
             <p className="text-[10px] text-stone-500 mt-1">
-              Units currently ready in stock
+              Units ready in stock
             </p>
           </div>
         </div>
@@ -286,7 +338,14 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-amber-200/40">
           <p className="text-[11px] text-[#4A2E1B] font-medium flex items-center space-x-1.5">
             <HelpCircle className="w-3.5 h-3.5 text-[#C85A32] shrink-0" />
-            <span>Providing your production cost helps AI suggest a fairer price for your craft.</span>
+            <span>
+              {(() => {
+                const { totalCost } = getCostNumbers();
+                return totalCost !== undefined
+                  ? `Total cost per unit: ₹${totalCost.toLocaleString('en-IN')} (Product + Transport + Packaging)`
+                  : 'Providing product, transport, and packaging costs helps AI suggest a fairer price.';
+              })()}
+            </span>
           </p>
           <button
             type="button"
@@ -422,9 +481,12 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
               </span>
               <span className="text-stone-400">•</span>
               <span className="text-stone-600">
-                {productionCost.trim() !== ''
-                  ? `Based on ₹${productionCost} production cost + regional artisan craft benchmarks`
-                  : 'Based on material complexity & craft benchmarks (production cost not entered)'}
+                {(() => {
+                  const { totalCost } = getCostNumbers();
+                  return totalCost !== undefined
+                    ? `Based on ₹${totalCost.toLocaleString('en-IN')} total cost (Product + Transport + Packaging) + craft benchmarks`
+                    : 'Based on material complexity & craft benchmarks (cost details not entered)';
+                })()}
               </span>
             </div>
 

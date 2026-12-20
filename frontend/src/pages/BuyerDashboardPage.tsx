@@ -22,7 +22,7 @@ import type { BulkInquiry } from '../types';
 import { ProductCard } from '../components/marketplace/ProductCard';
 
 export const BuyerDashboardPage: React.FC = () => {
-  const { savedProductIds, cartCount, cartSubtotal, userName, currentUser, showToast } = useApp();
+  const { savedProductIds, cartCount, cartSubtotal, userName, currentUser, showToast, addNotification } = useApp();
   const [buyerInquiries, setBuyerInquiries] = useState<BulkInquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [recounterInputId, setRecounterInputId] = useState<string | null>(null);
@@ -31,44 +31,60 @@ export const BuyerDashboardPage: React.FC = () => {
 
   const savedProducts = MOCK_PRODUCTS.filter((p) => savedProductIds.includes(p.id));
 
-  const loadBuyerInquiries = async () => {
-    setLoading(true);
+  const loadBuyerInquiries = async (isInitial = false) => {
+    if (isInitial) setLoading(true);
     const all = await inquiryService.getInquiries();
     setBuyerInquiries(all);
-    setLoading(false);
+    if (isInitial) setLoading(false);
   };
 
   useEffect(() => {
-    loadBuyerInquiries();
+    loadBuyerInquiries(true);
 
     // Listen for real-time order/inquiry status updates
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'craft_live_inquiries_orders' || !e.key) {
-        loadBuyerInquiries();
-      }
+    const handleSync = () => {
+      loadBuyerInquiries(false);
     };
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener('focus', loadBuyerInquiries);
-    const interval = setInterval(loadBuyerInquiries, 3000);
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('craft_inquiries_updated', handleSync);
+    window.addEventListener('focus', () => loadBuyerInquiries(false));
 
     return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('focus', loadBuyerInquiries);
-      clearInterval(interval);
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('craft_inquiries_updated', handleSync);
+      window.removeEventListener('focus', () => loadBuyerInquiries(false));
     };
   }, []);
 
   const handleBuyerAcceptCounter = async (inq: BulkInquiry) => {
     const finalPrice = inq.counterPrice || inq.targetPrice;
-    await inquiryService.updateStatus(inq.id, 'ACCEPTED', finalPrice, 'Buyer accepted artisan counter offer');
+    await inquiryService.updateStatus(inq.id, 'ACCEPTED', finalPrice, 'Buyer accepted counter offer', 'BUYER', userName);
+    
+    addNotification({
+      targetRole: 'ARTISAN',
+      title: 'Counter Offer Accepted! 🎉',
+      message: `${userName} accepted your offer for "${inq.productTitle}" at ₹${finalPrice}/unit.`,
+      type: 'order',
+      link: '/artisan/inquiries'
+    });
+
     showToast('Counter Offer Accepted! 🎉', `Order confirmed at ₹${finalPrice}/unit. Artisan notified.`, 'success');
-    loadBuyerInquiries();
+    loadBuyerInquiries(false);
   };
 
   const handleBuyerDeclineCounter = async (inq: BulkInquiry) => {
-    await inquiryService.updateStatus(inq.id, 'DECLINED', undefined, 'Buyer declined counter offer');
+    await inquiryService.updateStatus(inq.id, 'DECLINED', undefined, 'Buyer declined counter offer', 'BUYER', userName);
+    
+    addNotification({
+      targetRole: 'ARTISAN',
+      title: 'Counter Offer Declined',
+      message: `${userName} declined the counter offer for "${inq.productTitle}".`,
+      type: 'inquiry',
+      link: '/artisan/inquiries'
+    });
+
     showToast('Offer Declined', 'Inquiry archived.', 'info');
-    loadBuyerInquiries();
+    loadBuyerInquiries(false);
   };
 
   const handleBuyerSubmitRecounter = async (inq: BulkInquiry) => {
@@ -76,11 +92,20 @@ export const BuyerDashboardPage: React.FC = () => {
       showToast('Enter valid counter price', 'Please provide a valid price per unit', 'warning');
       return;
     }
-    await inquiryService.updateStatus(inq.id, 'COUNTERED', recounterPrice, recounterMessage || `Buyer counter price: ₹${recounterPrice}`);
+    await inquiryService.updateStatus(inq.id, 'COUNTERED', recounterPrice, recounterMessage || `Buyer revised price: ₹${recounterPrice}`, 'BUYER', userName);
+    
+    addNotification({
+      targetRole: 'ARTISAN',
+      title: 'Buyer Revised Counter Quote 💬',
+      message: `${userName} proposed a revised counter price of ₹${recounterPrice}/unit for "${inq.productTitle}".`,
+      type: 'inquiry',
+      link: '/artisan/inquiries'
+    });
+
     showToast('Counter offer sent to Artisan 💬', `Proposed ₹${recounterPrice}/unit. Artisan notified live.`, 'success');
     setRecounterInputId(null);
     setRecounterMessage('');
-    loadBuyerInquiries();
+    loadBuyerInquiries(false);
   };
 
   const renderStatusBadge = (inquiry: BulkInquiry) => {
@@ -93,17 +118,25 @@ export const BuyerDashboardPage: React.FC = () => {
           </span>
         );
       case 'COUNTERED':
+        if (inquiry.lastActor === 'BUYER') {
+          return (
+            <span className="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center space-x-1.5 shadow-xs">
+              <Clock className="w-3.5 h-3.5 text-amber-700 animate-pulse" />
+              <span>⏳ Revised Offer Sent: ₹{inquiry.counterPrice?.toLocaleString('en-IN')} / unit (Awaiting Artisan)</span>
+            </span>
+          );
+        }
         return (
           <span className="bg-purple-100 text-purple-900 border border-purple-300 text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center space-x-1.5 shadow-xs">
             <MessageSquare className="w-3.5 h-3.5 text-purple-700" />
-            <span>💬 Counter Offer: ₹{inquiry.counterPrice?.toLocaleString('en-IN')} / unit</span>
+            <span>💬 Artisan Counter Offer: ₹{inquiry.counterPrice?.toLocaleString('en-IN')} / unit</span>
           </span>
         );
       case 'ACCEPTED':
         return (
           <span className="bg-blue-100 text-blue-900 border border-blue-300 text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center space-x-1.5 shadow-xs">
             <CheckCircle2 className="w-3.5 h-3.5 text-blue-700" />
-            <span>✅ Accepted by Artisan — Preparing Order</span>
+            <span>✅ Accepted — Preparing Order</span>
           </span>
         );
       case 'DISPATCHED':
@@ -120,13 +153,15 @@ export const BuyerDashboardPage: React.FC = () => {
             <span>🎉 Order Completed & Delivered</span>
           </span>
         );
-      case 'DECLINED':
+      case 'DECLINED': {
+        const isArtisanCancelled = inquiry.cancelledBy === 'ARTISAN' || inquiry.lastActor === 'ARTISAN';
         return (
-          <span className="bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center space-x-1.5">
-            <AlertCircle className="w-3.5 h-3.5 text-stone-500" />
-            <span>Offer Declined</span>
+          <span className="bg-red-100 text-red-900 border-2 border-red-300 text-xs font-black px-3.5 py-1.5 rounded-full inline-flex items-center space-x-1.5 shadow-xs">
+            <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+            <span>{isArtisanCancelled ? '❌ Order Cancelled by Artisan' : '❌ Order Cancelled'}</span>
           </span>
         );
+      }
       default:
         return (
           <span className="bg-stone-100 text-stone-700 border border-stone-300 text-xs font-bold px-3 py-1.5 rounded-full">
@@ -285,45 +320,72 @@ export const BuyerDashboardPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Buyer Response Actions when Artisan Countered */}
+                  {/* Buyer Response Actions when Countered */}
                   {inq.status === 'COUNTERED' && (
                     <div className="bg-purple-50 p-4 rounded-2xl border-2 border-purple-200 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                           <span className="font-extrabold text-purple-950 text-xs sm:text-sm block">
-                            💬 Artisan Counter Offer: ₹{inq.counterPrice?.toLocaleString('en-IN')} / unit
+                            {inq.lastActor === 'BUYER'
+                              ? `⏳ Your Proposed Revised Price: ₹${inq.counterPrice?.toLocaleString('en-IN')} / unit`
+                              : `💬 Artisan Counter Offer: ₹${inq.counterPrice?.toLocaleString('en-IN')} / unit`}
                           </span>
                           <p className="text-[11px] text-purple-800 font-medium">
-                            Total Revised Value: ₹{((inq.counterPrice || inq.targetPrice) * inq.quantity).toLocaleString('en-IN')} for {inq.quantity} units
+                            {inq.lastActor === 'BUYER'
+                              ? `Awaiting artisan review for ${inq.quantity} units (Total: ₹${((inq.counterPrice || inq.targetPrice) * inq.quantity).toLocaleString('en-IN')})`
+                              : `Total Revised Value: ₹${((inq.counterPrice || inq.targetPrice) * inq.quantity).toLocaleString('en-IN')} for ${inq.quantity} units`}
                           </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            onClick={() => handleBuyerAcceptCounter(inq)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs flex items-center space-x-1 shadow transition-all cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Accept Counter Offer (₹{inq.counterPrice?.toLocaleString('en-IN')})</span>
-                          </button>
+                          {inq.lastActor !== 'BUYER' ? (
+                            <>
+                              <button
+                                onClick={() => handleBuyerAcceptCounter(inq)}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs flex items-center space-x-1 shadow transition-all cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Accept Counter Offer (₹{inq.counterPrice?.toLocaleString('en-IN')})</span>
+                              </button>
 
-                          <button
-                            onClick={() => {
-                              setRecounterInputId(recounterInputId === inq.id ? null : inq.id);
-                              setRecounterPrice(inq.counterPrice || inq.targetPrice);
-                            }}
-                            className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs flex items-center space-x-1 shadow transition-all cursor-pointer"
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" />
-                            <span>Propose Revised Price</span>
-                          </button>
+                              <button
+                                onClick={() => {
+                                  setRecounterInputId(recounterInputId === inq.id ? null : inq.id);
+                                  setRecounterPrice(inq.counterPrice || inq.targetPrice);
+                                }}
+                                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs flex items-center space-x-1 shadow transition-all cursor-pointer"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                <span>Propose Revised Price</span>
+                              </button>
 
-                          <button
-                            onClick={() => handleBuyerDeclineCounter(inq)}
-                            className="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-3 py-2 rounded-xl text-xs transition-all cursor-pointer"
-                          >
-                            <span>Decline</span>
-                          </button>
+                              <button
+                                onClick={() => handleBuyerDeclineCounter(inq)}
+                                className="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-3 py-2 rounded-xl text-xs transition-all cursor-pointer"
+                              >
+                                <span>Decline</span>
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                onClick={() => {
+                                  setRecounterInputId(recounterInputId === inq.id ? null : inq.id);
+                                  setRecounterPrice(inq.counterPrice || inq.targetPrice);
+                                }}
+                                className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-4 py-2 rounded-xl text-xs flex items-center space-x-1 shadow transition-all cursor-pointer"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5" />
+                                <span>Edit Revised Price</span>
+                              </button>
+                              <button
+                                onClick={() => handleBuyerDeclineCounter(inq)}
+                                className="bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-3 py-2 rounded-xl text-xs transition-all cursor-pointer"
+                              >
+                                <span>Cancel Inquiry</span>
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
 
@@ -368,10 +430,40 @@ export const BuyerDashboardPage: React.FC = () => {
                               onClick={() => handleBuyerSubmitRecounter(inq)}
                               className="bg-purple-700 text-white font-extrabold px-4 py-1.5 rounded-lg text-xs hover:bg-purple-800"
                             >
-                              Send Counter Offer →
+                              Send Revised Offer →
                             </button>
                           </div>
                         </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Cancellation Notice Banner */}
+                  {inq.status === 'DECLINED' && (
+                    <div className="bg-red-50/90 p-4 rounded-2xl border-2 border-red-200 text-xs space-y-2 animate-in fade-in">
+                      <div className="flex items-center justify-between">
+                        <span className="font-extrabold text-red-900 text-sm flex items-center space-x-1.5">
+                          <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                          <span>
+                            {inq.cancelledBy === 'ARTISAN' || inq.lastActor === 'ARTISAN'
+                              ? `Order Cancelled by Artisan (${inq.artisanName})`
+                              : 'Order Cancelled'}
+                          </span>
+                        </span>
+                        <span className="bg-red-200 text-red-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                          {inq.cancelledBy === 'ARTISAN' || inq.lastActor === 'ARTISAN' ? 'Artisan Cancelled' : 'Cancelled'}
+                        </span>
+                      </div>
+                      <p className="text-red-800 font-medium leading-relaxed">
+                        {inq.cancellationReason ||
+                          (inq.cancelledBy === 'ARTISAN' || inq.lastActor === 'ARTISAN'
+                            ? `Artisan ${inq.artisanName} was unable to fulfill this order at this time and has cancelled it. Any paid amount will be fully refunded to your payment method.`
+                            : 'This order was cancelled.')}
+                      </p>
+                      {inq.cancelledAt && (
+                        <span className="text-[10px] text-red-600 font-semibold block">
+                          Cancellation logged: {new Date(inq.cancelledAt).toLocaleString()}
+                        </span>
                       )}
                     </div>
                   )}

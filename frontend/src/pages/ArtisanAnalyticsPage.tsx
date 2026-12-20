@@ -53,19 +53,17 @@ export const ArtisanAnalyticsPage: React.FC = () => {
     loadData();
 
     // Listen for real-time updates
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'craft_live_inquiries_orders' || !e.key) {
-        loadData();
-      }
+    const handleStorageChange = () => {
+      loadData();
     };
     window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('craft_inquiries_updated', handleStorageChange);
     window.addEventListener('focus', loadData);
-    const interval = setInterval(loadData, 4000);
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('craft_inquiries_updated', handleStorageChange);
       window.removeEventListener('focus', loadData);
-      clearInterval(interval);
     };
   }, [currentUser, role, navigate, showToast]);
 

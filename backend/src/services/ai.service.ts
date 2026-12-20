@@ -1,5 +1,7 @@
 // @ts-ignore
 import { GoogleGenAI } from '@google/genai';
+import fs from 'fs';
+import path from 'path';
 import { ENV } from '../config/env.js';
 import { db } from '../config/db.js';
 import { cryptoRandomUUID } from '../utils/uuid.js';
@@ -145,93 +147,150 @@ export class AIService {
     const startTime = Date.now();
     const candidateKeys = getRotatedKeys();
     const candidateModels = [
-      'gemini-flash-latest',
       ENV.GEMINI_MODEL,
-      'gemini-3.6-flash',
-      'gemini-3.5-flash',
-      'gemini-1.5-flash'
+      'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
+      'gemini-3-flash-preview',
+      'gemini-flash-latest'
     ].filter((v, i, a) => v && a.indexOf(v) === i);
 
     try {
       if (!candidateKeys || candidateKeys.length === 0) {
         console.warn('⚠️ Gemini Catalogue Warning: GEMINI_API_KEY is not configured in environment variables.');
-        throw new Error('GEMINI_API_KEY not configured.');
+        const err: any = new Error('GEMINI_API_KEY is not configured in backend/.env.');
+        err.statusCode = 500;
+        throw err;
       }
 
       // 1. Process and encode the uploaded image
       let base64Data = '';
       let mimeType = 'image/jpeg';
 
+      const detectMimeFromBuffer = (buf: Buffer, fallbackMime?: string): string => {
+        if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+          return 'image/jpeg';
+        }
+        if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+          return 'image/png';
+        }
+        if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+          return 'image/webp';
+        }
+        if (buf.length >= 3 && buf.toString('ascii', 0, 3) === 'GIF') {
+          return 'image/gif';
+        }
+        const normalized = (fallbackMime || '').toLowerCase().split(';')[0].trim();
+        if (normalized === 'image/jpg' || normalized === 'image/pjpeg' || normalized === 'image/jfif') {
+          return 'image/jpeg';
+        }
+        if (normalized === 'image/x-png') {
+          return 'image/png';
+        }
+        if (normalized.startsWith('image/')) {
+          return normalized;
+        }
+        return 'image/jpeg';
+      };
+
       if (input.file && input.file.buffer) {
         base64Data = input.file.buffer.toString('base64');
-        mimeType = input.file.mimetype || 'image/jpeg';
+        mimeType = detectMimeFromBuffer(input.file.buffer, input.file.mimetype);
       } else if (input.originalImage && typeof input.originalImage === 'string') {
-        if (input.originalImage.startsWith('data:image')) {
-          const parts = input.originalImage.split(',');
+        const rawImg = input.originalImage.trim();
+        if (rawImg.startsWith('data:image')) {
+          const parts = rawImg.split(',');
           base64Data = parts[1] || '';
           const match = parts[0].match(/data:(image\/[a-zA-Z0-9\+\-]+);base64/i);
-          if (match) mimeType = match[1];
-        } else if (input.originalImage.startsWith('http://') || input.originalImage.startsWith('https://')) {
-          try {
-            const fetchRes = await fetch(input.originalImage, {
-              headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
-            });
-            const arrayBuf = await fetchRes.arrayBuffer();
-            base64Data = Buffer.from(arrayBuf).toString('base64');
-            const contentHeader = fetchRes.headers.get('content-type');
-            if (contentHeader) mimeType = contentHeader.split(';')[0].trim();
-          } catch (e) {
-            console.warn('[Gemini AI] Failed to fetch image URL for vision processing:', e);
+          const buf = Buffer.from(base64Data, 'base64');
+          mimeType = detectMimeFromBuffer(buf, match ? match[1] : undefined);
+        } else {
+          // Support local /uploads/... paths directly from disk (including http://localhost:.../uploads/...)
+          let localRelPath: string | null = null;
+          if (rawImg.startsWith('/uploads/')) {
+            localRelPath = rawImg.slice(1);
+          } else if (rawImg.includes('/uploads/')) {
+            const idx = rawImg.indexOf('/uploads/');
+            if (rawImg.startsWith('http://localhost') || rawImg.startsWith('http://127.0.0.1')) {
+              localRelPath = rawImg.slice(idx + 1);
+            }
+          }
+
+          if (localRelPath) {
+            const diskPath = path.resolve(process.cwd(), localRelPath);
+            if (fs.existsSync(diskPath)) {
+              const diskBuf = fs.readFileSync(diskPath);
+              base64Data = diskBuf.toString('base64');
+              const ext = path.extname(diskPath).toLowerCase();
+              const extMime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+              mimeType = detectMimeFromBuffer(diskBuf, extMime);
+            }
+          }
+
+          if (!base64Data && (rawImg.startsWith('http://') || rawImg.startsWith('https://'))) {
+            try {
+              const fetchRes = await fetch(rawImg, {
+                headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
+              });
+              if (fetchRes.ok) {
+                const arrayBuf = await fetchRes.arrayBuffer();
+                const fetchBuf = Buffer.from(arrayBuf);
+                base64Data = fetchBuf.toString('base64');
+                const contentHeader = fetchRes.headers.get('content-type');
+                mimeType = detectMimeFromBuffer(fetchBuf, contentHeader || undefined);
+              }
+            } catch (e) {
+              console.warn('[Gemini AI] Failed to fetch image URL for vision processing:', e);
+            }
           }
         }
       }
 
       if (!base64Data) {
-        throw new Error('Product image is required for AI catalogue generation.');
+        const err: any = new Error('Product image is required for AI catalogue generation.');
+        err.statusCode = 400;
+        throw err;
       }
 
       const transcriptText = (input.transcript && input.transcript.trim()) ? input.transcript.trim() : 'Not provided';
       const lang = input.language || 'gu';
       const craft = input.craftType || 'Not specified';
 
-      const promptText = `You are analyzing a product image uploaded by a rural Indian artisan.
+      const promptText = `You are analyzing a product image uploaded by a rural Indian artisan along with what the artisan spoke/typed about it.
 
-Analyze the actual visible product first.
-Use the artisan's spoken/typed story as additional context.
-Do not invent facts that cannot reasonably be inferred from the image or story.
-If exact origin is not known, return 'Not specified' rather than inventing a location.
-If material is uncertain, return the most likely material only when visually reasonable; otherwise return 'Not specified'.
-Identify the visible product as specifically as possible.
-Generate a marketplace-ready catalogue.
+Analyze BOTH:
+1. The actual visible product in the photo (exact item, shape, colors, patterns, artwork, material, craft style).
+2. Every meaningful detail in the artisan's spoken/typed line (product name/use, material, origin/village, festival/occasion, making story, special quality).
+
+Combine the visual evidence from the photo AND the spoken line into one cohesive, accurate marketplace catalogue.
+Do not invent facts that cannot reasonably be inferred from the image or the spoken line.
+If exact origin is not stated or visible, return 'Not specified' rather than inventing a location.
+If material is uncertain, return the most likely material visually or from the spoken line; otherwise return 'Not specified'.
 
 Context provided:
-- Spoken / Typed Story: "${transcriptText}"
+- Spoken / Typed Line by Artisan: "${transcriptText}"
 - Artisan Preferred Language: "${lang}"
 - Craft Specialty / Type (if selected): "${craft}"
 
 Reasoning order:
-1. What is visibly present in the image?
-2. What product type does the image indicate? (e.g., clay pot / kalash / matka, saree, wooden figurine, jewellery, terracotta vase, etc.)
-3. What material can reasonably be identified?
-4. What craft technique can reasonably be identified?
-5. Use artisan transcript to add context.
-6. Use transcript for origin/location if provided.
-7. Never invent exact location from appearance alone.
+1. What exact product is visibly present in the photo? (e.g., clay pot / kalash / diya, saree / chaniya choli, wooden figurine, silver/bead jewellery, terracotta vase, embroidered wall hanging, etc.)
+2. What details did the artisan mention in their spoken/typed line? Incorporate those details naturally into the title, metadata, and descriptions.
+3. What material and craft technique match the photo + spoken line?
+4. Use spoken line for origin/location if provided.
 
 Strict Language Isolation & Formatting Rules:
-- "title" must be in 100% English (Latin script).
-- "titleHindi" must be in 100% Hindi (Devanagari script).
-- "titleGujarati" must be in 100% Gujarati (Gujarati script).
+- "title" must be in 100% English (Latin script), specific to the photo + spoken line.
+- "titleHindi" must be in 100% Hindi (Devanagari script), translating the specific product title.
+- "titleGujarati" must be in 100% Gujarati (Gujarati script), translating the specific product title.
 - "category" must be assigned to EXACTLY ONE of: "Textiles", "Pottery", "Woodcraft", "Jewellery", "Handicrafts", "Art", "Home Decor".
-- "material": most likely visible material or from story; if uncertain, return "Not specified".
-- "craftType": visible craft technique or from story; if uncertain, return "Not specified".
-- "origin": if stated in artisan story, use that; otherwise return "Not specified".
-- "descriptionEn": 2-3 sentences in 100% pure English describing the visible product and artisan heritage.
-- "descriptionHi": 2-3 sentences in 100% pure Hindi (Devanagari script) describing the same product.
-- "descriptionGu": 2-3 sentences in 100% pure Gujarati (Gujarati script) describing the same product.
-- The three descriptions must be translations/appropriate localized versions of the SAME product information. Do not merge languages into one description.
+- "material": visible material or material stated in the spoken line; if uncertain, return "Not specified".
+- "craftType": visible craft technique or technique stated in the spoken line; if uncertain, return "Not specified".
+- "origin": if stated in artisan spoken line, use that; otherwise return "Not specified".
+- "descriptionEn": 2-3 sentences in 100% pure English describing the visible product from the photo and incorporating the details from the artisan's spoken line.
+- "descriptionHi": 2-3 sentences in 100% pure Hindi (Devanagari script) describing the same product and spoken details.
+- "descriptionGu": 2-3 sentences in 100% pure Gujarati (Gujarati script) describing the same product and spoken details.
+- The three descriptions must be localized versions of the SAME product information. Do not merge languages into one description.
 
-Do NOT generate generic text like "Authentic Handcrafted Artisan Heritage Item" unless the image genuinely cannot be identified.
+Do NOT generate generic text like "Authentic Handcrafted Artisan Heritage Item" when the product in the photo is identifiable.
 Do NOT output markdown (no \`\`\`json code blocks).
 Do NOT return explanatory text outside JSON.
 
@@ -274,7 +333,7 @@ Return ONLY a valid raw JSON object with exactly these fields:
                 responseMimeType: 'application/json',
               },
             });
-            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error(`Timeout on ${mName}`)), 20000));
+            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error(`Timeout on ${mName}`)), 15000));
             response = await Promise.race([apiPromise, timeoutPromise]);
             if (response && response.text) {
               console.log(`[Gemini AI] Successfully generated catalogue using key (${apiKey.substring(0, 12)}...) and model '${mName}'`);
@@ -295,13 +354,17 @@ Return ONLY a valid raw JSON object with exactly these fields:
       }
 
       if (!response || !response.text) {
-        throw new Error(lastErr?.message || 'Gemini API models call failed across all candidate keys/models.');
+        const err: any = new Error(lastErr?.message || 'Gemini API models call failed across all candidate keys/models.');
+        err.statusCode = 502;
+        throw err;
       }
 
       const rawText = response.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) {
-        throw new Error('Gemini API response did not contain a valid JSON object structure.');
+        const err: any = new Error('Gemini API response did not contain a valid JSON object structure.');
+        err.statusCode = 502;
+        throw err;
       }
 
       const parsed = JSON.parse(jsonMatch[0]);
@@ -315,7 +378,9 @@ Return ONLY a valid raw JSON object with exactly these fields:
 
       for (const field of requiredFields) {
         if (!parsed[field] || typeof parsed[field] !== 'string') {
-          throw new Error(`JSON validation failed: missing or invalid required field '${field}'`);
+          const err: any = new Error(`JSON validation failed: missing or invalid required field '${field}'`);
+          err.statusCode = 502;
+          throw err;
         }
       }
 
@@ -335,26 +400,9 @@ Return ONLY a valid raw JSON object with exactly these fields:
       await this.logActivity(userId, 'catalogue', 'success', Date.now() - startTime);
       return sanitizeCatalogueOutput(output);
     } catch (err: any) {
-      console.warn('⚠️ Gemini AI Catalogue Generation notice, using fallback cataloguer:', err.message || err);
+      console.error('❌ Gemini AI Catalogue Generation failed:', err.message || err);
       await this.logActivity(userId, 'catalogue', 'failed', Date.now() - startTime);
-
-      const transcriptText = (input.transcript && input.transcript.trim()) ? input.transcript.trim() : 'Authentic Indian Handcraft';
-      const fallbackTitle = transcriptText.length > 3 && transcriptText !== 'Not provided'
-        ? transcriptText.split('.')[0].slice(0, 45)
-        : 'Handcrafted Artisan Product';
-
-      return sanitizeCatalogueOutput({
-        title: fallbackTitle,
-        titleGujarati: 'હસ્તનિર્મિત કારીગરી વસ્તુ',
-        titleHindi: 'हस्तनिर्मित कारीगरी उत्पाद',
-        category: 'Handicrafts',
-        material: 'Natural Organic Materials',
-        craftType: input.craftType || 'Heritage Handcraft',
-        origin: 'India',
-        descriptionEn: `Handcrafted with authentic passion. ${transcriptText}`,
-        descriptionHi: `भारतीय कारीगरों द्वारा पारंपरिक तकनीकों से निर्मित प्रामाणिक उत्कृष्ट हस्तशिल्प। ${transcriptText}`,
-        descriptionGu: `ભારતીય કારીગરો દ્વારા પરંપરાગત શૈલીથી બનાવેલ અસલી અને ઉત્કૃષ્ટ હસ્તકળા. ${transcriptText}`,
-      });
+      throw err;
     }
   }
 
@@ -370,8 +418,8 @@ Return ONLY a valid raw JSON object with exactly these fields:
     story?: string;
   }, userId: string | null): Promise<{ descriptionEn: string; descriptionHi: string; descriptionGu: string }> {
     const startTime = Date.now();
-    const candidateKeys = ENV.GEMINI_KEYS;
-    const candidateModels = [ENV.GEMINI_MODEL, 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest'].filter((v, i, a) => v && a.indexOf(v) === i);
+    const candidateKeys = getRotatedKeys();
+    const candidateModels = [ENV.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'].filter((v, i, a) => v && a.indexOf(v) === i);
 
     if (candidateKeys && candidateKeys.length > 0) {
       const prompt = `You are CraftConnect AI, an expert digital cataloguer and copywriter for Indian rural artisans.
@@ -455,8 +503,8 @@ Respond with ONLY a raw JSON object:
    */
   static async handleCraftMateChat(prompt: string, userId: string | null): Promise<string> {
     const startTime = Date.now();
-    const candidateKeys = ENV.GEMINI_KEYS;
-    const candidateModels = [ENV.GEMINI_MODEL, 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest'].filter((v, i, a) => v && a.indexOf(v) === i);
+    const candidateKeys = getRotatedKeys();
+    const candidateModels = [ENV.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-latest'].filter((v, i, a) => v && a.indexOf(v) === i);
 
     if (candidateKeys && candidateKeys.length > 0) {
       for (const apiKey of candidateKeys) {

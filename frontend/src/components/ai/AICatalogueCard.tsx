@@ -21,6 +21,11 @@ export const AICatalogueCard: React.FC<AICatalogueCardProps> = ({
   const [useRawStory, setUseRawStory] = useState(false);
   const [isPolishing, setIsPolishing] = useState(false);
 
+  React.useEffect(() => {
+    setCatalogue(initialCatalogue);
+    setUseRawStory(false);
+  }, [initialCatalogue]);
+
   const handlePolishWithAI = async () => {
     setIsPolishing(true);
     try {
