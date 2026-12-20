@@ -210,20 +210,20 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-md space-y-6">
-      
+    <div className="bg-white rounded-[28px] p-6 sm:p-8 border border-stone-200/80 shadow-[0_12px_40px_rgba(74,46,27,0.06)] space-y-7">
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
-        <div>
-          <span className="bg-amber-100 text-[#C85A32] text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center space-x-1 w-fit mb-1.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-stone-100">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center space-x-1.5 bg-amber-50 text-[#C85A32] border border-amber-200/70 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-widest">
             <Calculator className="w-3 h-3 text-[#C85A32]" />
-            <span>STEP 4 — GEMINI FAIR-TRADE AI PRICING</span>
+            <span>Step 4 · Fair-Trade AI Pricing</span>
           </span>
-          <h3 className="font-display font-extrabold text-2xl text-stone-900">
+          <h3 className="font-display font-extrabold text-2xl sm:text-[26px] text-stone-900 tracking-tight">
             Fair Market Pricing for Your Craft
           </h3>
-          <p className="text-xs text-stone-500 mt-1">
-            Ethical fair-market AI pricing protects rural artisans from undervaluing traditional craftsmanship.
+          <p className="text-xs sm:text-[13px] text-stone-500">
+            Clear retail, wholesale, and minimum safe prices tailored to your craft and costs.
           </p>
         </div>
 
@@ -232,7 +232,7 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
             type="button"
             onClick={handleGeneratePricing}
             disabled={loading}
-            className="self-start sm:self-auto bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 border border-stone-300 cursor-pointer shadow-xs"
+            className="self-start sm:self-auto bg-white hover:bg-[#FAF7F2] active:scale-95 text-stone-800 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 border border-stone-200 hover:border-[#C85A32]/50 cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#C85A32] ${loading ? 'animate-spin' : ''}`} />
             <span>Regenerate Pricing</span>
@@ -241,109 +241,94 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
       </div>
 
       {/* Production Cost & Optional Details */}
-      <div className="bg-[#FAF7F2] p-5 rounded-2xl border border-amber-200/60 space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="font-extrabold text-stone-900 text-xs uppercase tracking-wider flex items-center space-x-1.5">
+      <div className="bg-[#FAF7F2] p-5 sm:p-6 rounded-2xl border border-stone-200/80 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h4 className="font-extrabold text-stone-900 text-xs uppercase tracking-wider flex items-center space-x-2">
             <Layers className="w-4 h-4 text-[#C85A32]" />
-            <span>Artisan Production Cost & Craft Details</span>
+            <span>Your Cost &amp; Stock Details</span>
+            <span className="text-[10px] font-semibold text-stone-400 normal-case tracking-normal">(Optional)</span>
           </h4>
-          <span className="text-[11px] text-stone-500 font-medium hidden sm:inline">
-            Helps Gemini generate an exact, cost-backed margin
+          <span className="text-[11px] text-stone-500 font-medium">
+            Enter your costs for exact profit-protected pricing
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           {/* 1. Product Cost */}
-          <div>
-            <label className="block text-stone-800 font-bold mb-1">
-              Product Cost (₹)
-            </label>
+          <div className="space-y-1.5">
+            <label className="block text-stone-800 font-bold">Making Cost (₹)</label>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 text-stone-400 font-bold">₹</span>
+              <span className="absolute left-3.5 top-2.5 text-stone-400 font-bold">₹</span>
               <input
                 type="number"
                 min="0"
                 placeholder="e.g. 180"
                 value={productCost}
                 onChange={(e) => setProductCost(e.target.value)}
-                className="w-full bg-white border border-stone-300 rounded-xl pl-7 pr-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+                className="w-full bg-white border border-stone-200 rounded-xl pl-8 pr-3 py-2.5 text-stone-900 font-bold focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32] focus:outline-none transition-all"
               />
             </div>
-            <p className="text-[10px] text-stone-500 mt-1">
-              Raw materials &amp; making cost
-            </p>
+            <p className="text-[11px] text-stone-500">Materials &amp; labour</p>
           </div>
 
           {/* 2. Transport Cost */}
-          <div>
-            <label className="block text-stone-800 font-bold mb-1">
-              Transport Cost (₹)
-            </label>
+          <div className="space-y-1.5">
+            <label className="block text-stone-800 font-bold">Transport (₹)</label>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 text-stone-400 font-bold">₹</span>
+              <span className="absolute left-3.5 top-2.5 text-stone-400 font-bold">₹</span>
               <input
                 type="number"
                 min="0"
                 placeholder="e.g. 40"
                 value={transportCost}
                 onChange={(e) => setTransportCost(e.target.value)}
-                className="w-full bg-white border border-stone-300 rounded-xl pl-7 pr-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+                className="w-full bg-white border border-stone-200 rounded-xl pl-8 pr-3 py-2.5 text-stone-900 font-bold focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32] focus:outline-none transition-all"
               />
             </div>
-            <p className="text-[10px] text-stone-500 mt-1">
-              Shipping &amp; delivery expense
-            </p>
+            <p className="text-[11px] text-stone-500">Shipping &amp; delivery</p>
           </div>
 
           {/* 3. Packaging Cost */}
-          <div>
-            <label className="block text-stone-800 font-bold mb-1">
-              Packaging Cost (₹)
-            </label>
+          <div className="space-y-1.5">
+            <label className="block text-stone-800 font-bold">Packaging (₹)</label>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 text-stone-400 font-bold">₹</span>
+              <span className="absolute left-3.5 top-2.5 text-stone-400 font-bold">₹</span>
               <input
                 type="number"
                 min="0"
                 placeholder="e.g. 20"
                 value={packagingCost}
                 onChange={(e) => setPackagingCost(e.target.value)}
-                className="w-full bg-white border border-stone-300 rounded-xl pl-7 pr-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+                className="w-full bg-white border border-stone-200 rounded-xl pl-8 pr-3 py-2.5 text-stone-900 font-bold focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32] focus:outline-none transition-all"
               />
             </div>
-            <p className="text-[10px] text-stone-500 mt-1">
-              Box, wrap &amp; safety material
-            </p>
+            <p className="text-[11px] text-stone-500">Box &amp; protective wrap</p>
           </div>
 
           {/* 4. Quantity */}
-          <div>
-            <label className="block text-stone-800 font-bold mb-1">
-              Quantity
-            </label>
+          <div className="space-y-1.5">
+            <label className="block text-stone-800 font-bold">Stock Quantity</label>
             <input
               type="number"
               min="1"
               placeholder="e.g. 10"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-extrabold focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+              className="w-full bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 text-stone-900 font-bold focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32] focus:outline-none transition-all"
             />
-            <p className="text-[10px] text-stone-500 mt-1">
-              Units ready in stock
-            </p>
+            <p className="text-[11px] text-stone-500">Units ready to sell</p>
           </div>
         </div>
 
-        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-amber-200/40">
-          <p className="text-[11px] text-[#4A2E1B] font-medium flex items-center space-x-1.5">
-            <HelpCircle className="w-3.5 h-3.5 text-[#C85A32] shrink-0" />
+        <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-stone-200/70">
+          <p className="text-xs text-[#4A2E1B] font-medium flex items-center space-x-2">
+            <HelpCircle className="w-4 h-4 text-[#C85A32] shrink-0" />
             <span>
               {(() => {
                 const { totalCost } = getCostNumbers();
                 return totalCost !== undefined
-                  ? `Total cost per unit: ₹${totalCost.toLocaleString('en-IN')} (Product + Transport + Packaging)`
-                  : 'Providing product, transport, and packaging costs helps AI suggest a fairer price.';
+                  ? `Total Cost per Unit: ₹${totalCost.toLocaleString('en-IN')} (Making + Transport + Packaging)`
+                  : 'Leave blank for market-benchmark pricing, or enter your costs to calculate exact margins.';
               })()}
             </span>
           </p>
@@ -351,34 +336,34 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
             type="button"
             onClick={handleGeneratePricing}
             disabled={loading}
-            className="bg-[#C85A32] hover:bg-[#b04b27] active:scale-95 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs self-end sm:self-auto cursor-pointer"
+            className="bg-[#4A2E1B] hover:bg-[#362012] active:scale-95 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
           >
-            {loading ? 'Analyzing with Gemini...' : 'Recalculate with Cost 🔄'}
+            {loading ? 'Calculating...' : 'Update Price with Costs'}
           </button>
         </div>
       </div>
 
       {/* Loading State */}
       {loading && (
-        <div className="py-14 text-center space-y-4 bg-[#FAF7F2] rounded-3xl border border-stone-200 ios-fade-in">
-          <div className="w-12 h-12 rounded-full border-4 border-[#C85A32] border-t-transparent animate-spin mx-auto" />
-          <h4 className="font-extrabold text-stone-900 text-base">
-            AI is analyzing your craft and preparing a fair price...
+        <div className="py-16 text-center space-y-4 bg-[#FAF7F2] rounded-2xl border border-stone-200/80 ios-fade-in">
+          <div className="w-11 h-11 rounded-full border-4 border-[#C85A32] border-t-transparent animate-spin mx-auto" />
+          <h4 className="font-bold text-stone-900 text-base">
+            Analyzing your craft for fair market pricing...
           </h4>
           <p className="text-xs text-stone-500 max-w-md mx-auto">
-            Evaluating material quality, manual carving effort, fair living wages, and Indian marketplace benchmarks.
+            Evaluating material quality, artisan effort, and Indian marketplace benchmarks.
           </p>
         </div>
       )}
 
       {/* Error Notice */}
       {!loading && error && (
-        <div className="py-8 px-6 text-center space-y-4 bg-white rounded-3xl border border-amber-300 shadow-sm ios-fade-in">
-          <div className="w-12 h-12 rounded-full bg-amber-100 text-[#C85A32] flex items-center justify-center mx-auto text-xl font-bold">
+        <div className="py-8 px-6 text-center space-y-4 bg-white rounded-2xl border border-amber-300 shadow-sm ios-fade-in">
+          <div className="w-12 h-12 rounded-full bg-amber-100 text-[#C85A32] flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6 text-[#C85A32]" />
           </div>
           <div>
-            <h4 className="font-extrabold text-stone-900 text-base">Pricing Recommendation Notice</h4>
+            <h4 className="font-bold text-stone-900 text-base">Pricing Recommendation Notice</h4>
             <p className="text-xs text-stone-600 mt-1 max-w-md mx-auto">{error}</p>
           </div>
           <button
@@ -395,97 +380,96 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
       {/* Active AI Pricing Result Cards */}
       {!loading && pricingResult && (
         <div className="space-y-6 ios-fade-up">
-          
-          {/* Top 3 Core Pricing Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            
+
+          {/* Top 3 Core Pricing Cards — Aligned Heights & Single-Line Pills */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+
             {/* 1. Retail Price */}
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50/50 p-5 rounded-2xl border-2 border-[#C85A32]/40 relative shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-extrabold text-[#C85A32] uppercase tracking-wider flex items-center space-x-1">
-                  <Store className="w-3 h-3" />
-                  <span>RETAIL PRICE (B2C)</span>
+            <div className="flex flex-col justify-between bg-gradient-to-b from-[#FFFBF5] to-[#FAF2E6] p-6 rounded-2xl border-2 border-[#C85A32]/50 shadow-[0_10px_28px_rgba(200,90,50,0.08)]">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="text-[11px] font-extrabold text-[#C85A32] uppercase tracking-wider flex items-center space-x-1.5 whitespace-nowrap">
+                  <Store className="w-3.5 h-3.5 shrink-0" />
+                  <span>Retail (B2C)</span>
                 </span>
-                <span className="bg-amber-100 text-[#C85A32] text-[9px] font-bold px-2 py-0.5 rounded-full">
-                  AI Suggested
+                <span className="bg-[#C85A32] text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                  Recommended
                 </span>
               </div>
-              
-              <div className="flex items-baseline space-x-1.5">
-                <span className="font-display font-extrabold text-3xl sm:text-4xl text-[#4A2E1B]">
+
+              <div className="flex items-baseline space-x-1.5 mb-3">
+                <span className="font-display font-extrabold text-4xl text-[#4A2E1B] tracking-tight">
                   ₹{retailPrice.toLocaleString('en-IN')}
                 </span>
                 <span className="text-xs text-stone-500 font-semibold">/ unit</span>
               </div>
 
-              <p className="text-[11px] text-stone-600 mt-2 font-medium">
-                Fair direct-to-consumer marketplace price providing a sustainable artisan living wage margin.
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Direct marketplace price for individual shoppers with a healthy artisan margin.
               </p>
             </div>
 
-            {/* 2. B2B Price */}
-            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs relative">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider flex items-center space-x-1">
-                  <Building2 className="w-3 h-3" />
-                  <span>B2B WHOLESALE PRICE</span>
+            {/* 2. B2B Wholesale Price */}
+            <div className="flex flex-col justify-between bg-white p-6 rounded-2xl border border-stone-200/90 shadow-xs hover:border-stone-300 transition-colors">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="text-[11px] font-extrabold text-[#4A2E1B] uppercase tracking-wider flex items-center space-x-1.5 whitespace-nowrap">
+                  <Building2 className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                  <span>Wholesale (B2B)</span>
                 </span>
-                <span className="bg-blue-50 text-blue-700 text-[9px] font-bold px-2 py-0.5 rounded-full">
-                  AI Suggested
+                <span className="bg-stone-100 text-stone-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                  Bulk Rate
                 </span>
               </div>
 
-              <div className="flex items-baseline space-x-1.5">
-                <span className="font-display font-extrabold text-3xl sm:text-4xl text-stone-800">
+              <div className="flex items-baseline space-x-1.5 mb-3">
+                <span className="font-display font-extrabold text-4xl text-stone-900 tracking-tight">
                   ₹{b2bPrice.toLocaleString('en-IN')}
                 </span>
                 <span className="text-xs text-stone-500 font-semibold">/ unit</span>
               </div>
 
-              <p className="text-[11px] text-stone-600 mt-2 font-medium">
-                Wholesale bulk rate for retail stores, boutiques, and commercial buyers.
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Special per-unit price for boutiques, stores, and bulk institutional orders.
               </p>
             </div>
 
-            {/* 3. Minimum Recommended Price */}
-            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs relative">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider flex items-center space-x-1">
-                  <TrendingDown className="w-3 h-3" />
-                  <span>MINIMUM RECOMMENDED</span>
+            {/* 3. Minimum Recommended Floor */}
+            <div className="flex flex-col justify-between bg-white p-6 rounded-2xl border border-stone-200/90 shadow-xs hover:border-stone-300 transition-colors">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <span className="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider flex items-center space-x-1.5 whitespace-nowrap">
+                  <TrendingDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Floor Price</span>
                 </span>
-                <span className="bg-emerald-50 text-emerald-700 text-[9px] font-bold px-2 py-0.5 rounded-full">
-                  Floor Price
+                <span className="bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                  Minimum Safe
                 </span>
               </div>
 
-              <div className="flex items-baseline space-x-1.5">
-                <span className="font-display font-extrabold text-3xl sm:text-4xl text-stone-800">
+              <div className="flex items-baseline space-x-1.5 mb-3">
+                <span className="font-display font-extrabold text-4xl text-stone-900 tracking-tight">
                   ₹{minimumPrice.toLocaleString('en-IN')}
                 </span>
                 <span className="text-xs text-stone-500 font-semibold">/ unit</span>
               </div>
 
-              <p className="text-[11px] text-stone-600 mt-2 font-medium">
-                Absolute minimum price. Protects you from selling below cost or at a financial loss.
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Lowest recommended rate so you never sell below your craft value or cost.
               </p>
             </div>
           </div>
 
-          {/* AI Confidence & Explanatory Banner */}
-          <div className="bg-[#FAF7F2] px-4 py-3 rounded-2xl border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="flex items-center space-x-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-bold text-stone-800">
-                AI Confidence Score: <span className="text-emerald-700 font-extrabold">{pricingResult.confidence}%</span>
+          {/* Confidence & Customize Strip */}
+          <div className="bg-[#FAF7F2] px-5 py-3.5 rounded-2xl border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="inline-flex items-center space-x-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-3 py-1 rounded-full font-bold whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>{pricingResult.confidence}% AI Confidence</span>
               </span>
-              <span className="text-stone-400">•</span>
-              <span className="text-stone-600">
+              <span className="text-stone-600 font-medium">
                 {(() => {
                   const { totalCost } = getCostNumbers();
                   return totalCost !== undefined
-                    ? `Based on ₹${totalCost.toLocaleString('en-IN')} total cost (Product + Transport + Packaging) + craft benchmarks`
-                    : 'Based on material complexity & craft benchmarks (cost details not entered)';
+                    ? `Calculated from ₹${totalCost.toLocaleString('en-IN')} total cost + craft benchmarks`
+                    : 'Estimated from craft material, skill & regional benchmarks';
                 })()}
               </span>
             </div>
@@ -493,25 +477,25 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
             <button
               type="button"
               onClick={() => setEditingPrices(!editingPrices)}
-              className="text-[#C85A32] font-bold hover:underline flex items-center space-x-1 cursor-pointer self-start sm:self-auto"
+              className="self-start sm:self-auto inline-flex items-center space-x-1.5 bg-white hover:bg-amber-50 text-[#C85A32] border border-stone-200 hover:border-[#C85A32]/50 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>{editingPrices ? 'Done Editing' : 'Customize Prices Manually'}</span>
+              <span>{editingPrices ? 'Done Editing' : 'Edit Prices Manually'}</span>
             </button>
           </div>
 
           {/* Manual Editing Form (Artisan in Control) */}
           {editingPrices && (
-            <div className="bg-amber-50/50 p-5 rounded-2xl border border-amber-300 shadow-xs space-y-4 ios-fade-in">
-              <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-[#4A2E1B] text-xs uppercase tracking-wider flex items-center space-x-1.5">
+            <div className="bg-[#FFFBF5] p-6 rounded-2xl border border-amber-300 shadow-xs space-y-4 ios-fade-in">
+              <div className="flex items-center justify-between gap-3">
+                <h4 className="font-extrabold text-[#4A2E1B] text-xs uppercase tracking-wider flex items-center space-x-2">
                   <Edit3 className="w-4 h-4 text-[#C85A32]" />
-                  <span>Artisan Price Customization (You Have Full Control)</span>
+                  <span>Customize Your Prices</span>
                 </h4>
                 <button
                   type="button"
                   onClick={() => setEditingPrices(false)}
-                  className="bg-white border border-stone-300 text-stone-700 px-3 py-1 rounded-xl text-xs font-bold hover:bg-stone-50 cursor-pointer"
+                  className="bg-white border border-stone-300 text-stone-800 px-3.5 py-1.5 rounded-xl text-xs font-bold hover:bg-stone-50 cursor-pointer whitespace-nowrap"
                 >
                   Save Adjustments
                 </button>
@@ -519,55 +503,60 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block text-stone-800 font-bold mb-1">Your Retail Price (₹)</label>
+                  <label className="block text-stone-800 font-bold mb-1.5">Retail Price (₹)</label>
                   <input
                     type="number"
                     min="1"
                     value={retailPrice}
                     onChange={(e) => setRetailPrice(Math.max(1, Math.round(Number(e.target.value))))}
-                    className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-extrabold text-base focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+                    className="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-stone-900 font-extrabold text-base focus:ring-2 focus:ring-[#C85A32]/40 focus:border-[#C85A32] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-stone-800 font-bold mb-1">Your B2B Wholesale Price (₹)</label>
+                  <label className="block text-stone-800 font-bold mb-1.5">Wholesale B2B Price (₹)</label>
                   <input
                     type="number"
                     min="1"
                     value={b2bPrice}
                     onChange={(e) => setB2bPrice(Math.max(1, Math.round(Number(e.target.value))))}
-                    className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-extrabold text-base focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+                    className="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-stone-900 font-extrabold text-base focus:ring-2 focus:ring-[#C85A32]/40 focus:border-[#C85A32] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-stone-800 font-bold mb-1">Your Minimum Floor Price (₹)</label>
+                  <label className="block text-stone-800 font-bold mb-1.5">Minimum Floor Price (₹)</label>
                   <input
                     type="number"
                     min="1"
                     value={minimumPrice}
                     onChange={(e) => setMinimumPrice(Math.max(1, Math.round(Number(e.target.value))))}
-                    className="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-900 font-extrabold text-base focus:ring-2 focus:ring-[#C85A32] focus:outline-none"
+                    className="w-full bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 text-stone-900 font-extrabold text-base focus:ring-2 focus:ring-[#C85A32]/40 focus:border-[#C85A32] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          {/* Multilingual Reasoning: Why this price? */}
-          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+          {/* Multilingual Reasoning: Why This Price? */}
+          <div className="bg-white p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-[#C85A32]" />
-                <h4 className="font-extrabold text-stone-900 text-sm">Why this price?</h4>
+                <div className="w-8 h-8 rounded-xl bg-amber-50 text-[#C85A32] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-stone-900 text-sm">Why This Price?</h4>
+                  <p className="text-[11px] text-stone-500">Clear explanation in your preferred language</p>
+                </div>
               </div>
 
               {/* Language Selector Tabs */}
-              <div className="flex items-center space-x-1 bg-stone-100 p-1 rounded-xl w-fit">
+              <div className="inline-flex items-center space-x-1 bg-stone-100 p-1 rounded-xl w-fit shrink-0">
                 <button
                   type="button"
                   onClick={() => setReasoningLang('en')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     reasoningLang === 'en' ? 'bg-white text-[#C85A32] shadow-xs' : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
@@ -576,45 +565,56 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
                 <button
                   type="button"
                   onClick={() => setReasoningLang('hi')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     reasoningLang === 'hi' ? 'bg-white text-[#C85A32] shadow-xs' : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  हिंदी (Hindi)
+                  हिन्दी
                 </button>
                 <button
                   type="button"
                   onClick={() => setReasoningLang('gu')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     reasoningLang === 'gu' ? 'bg-white text-[#C85A32] shadow-xs' : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  ગુજરાતી (Gujarati)
+                  ગુજરાતી
                 </button>
               </div>
             </div>
 
-            <p className="text-xs text-stone-700 leading-relaxed font-medium bg-[#FAF7F2] p-4 rounded-xl border border-amber-200/40">
-              {pricingResult.reasoning[reasoningLang] || pricingResult.reasoning.en}
-            </p>
+            <div className="bg-[#FAF7F2] border-l-4 border-[#C85A32] rounded-r-2xl px-5 py-4">
+              <p className="text-[13px] text-stone-700 leading-relaxed font-medium">
+                {pricingResult.reasoning[reasoningLang] || pricingResult.reasoning.en}
+              </p>
+            </div>
           </div>
 
-          {/* Pricing Factors */}
+          {/* Pricing Factors — Clean Unified Editorial List (No Orphan Boxes) */}
           {Array.isArray(pricingResult.factors) && pricingResult.factors.length > 0 && (
-            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-3">
-              <h4 className="font-extrabold text-stone-900 text-xs uppercase tracking-wider flex items-center space-x-1.5">
-                <Sparkles className="w-4 h-4 text-[#C85A32]" />
-                <span>Pricing Factors Analyzed by Gemini AI</span>
-              </h4>
+            <div className="bg-white p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-50 text-[#C85A32] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-stone-900 text-sm">What Shapes This Price</h4>
+                  <p className="text-[11px] text-stone-500">Key craft &amp; market factors analyzed by Gemini AI</p>
+                </div>
+              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 pt-1">
                 {pricingResult.factors.map((factor, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start space-x-2 bg-stone-50 p-2.5 rounded-xl border border-stone-200/70"
+                    className="flex items-start space-x-3 py-2 border-b border-stone-100 last:border-b-0"
                   >
-                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span className="text-stone-700 font-medium">{factor}</span>
+                    <span className="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    <span className="text-xs sm:text-[13px] text-stone-700 font-medium leading-relaxed">
+                      {factor}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -622,57 +622,89 @@ export const AIPricingAssistant: React.FC<AIPricingAssistantProps> = ({
           )}
 
           {/* Bulk Pricing Tier Brackets */}
-          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="font-extrabold text-stone-900 text-xs uppercase tracking-wider flex items-center space-x-1.5">
-                <Package className="w-4 h-4 text-[#C85A32]" />
-                <span>Bulk Pricing Tiers (B2B Discount Brackets)</span>
-              </h4>
-              <span className="text-[10px] text-stone-500 font-medium hidden sm:inline">
-                Automatic tiered pricing for institutional buyers
-              </span>
+          <div className="bg-white p-6 rounded-2xl border border-stone-200/90 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-50 text-[#C85A32] flex items-center justify-center shrink-0">
+                  <Package className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-stone-900 text-sm">Bulk Order Discounts (B2B)</h4>
+                  <p className="text-[11px] text-stone-500">Automatic per-unit pricing as buyers order larger quantities</p>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {bulkTiers.map((tier, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#FAF7F2] p-3.5 rounded-xl border border-stone-200 text-center space-y-1.5"
-                >
-                  <span className="text-[11px] font-bold text-stone-600 block">
-                    {tier.maxQuantity ? `${tier.minQuantity}–${tier.maxQuantity} units` : `${tier.minQuantity}+ units`}
-                  </span>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {bulkTiers.map((tier, idx) => {
+                const tierLabels = ['Standard', 'Small Batch', 'Boutique', 'Wholesale'];
+                const discountPct = retailPrice > 0 && tier.pricePerUnit < retailPrice
+                  ? Math.round(((retailPrice - tier.pricePerUnit) / retailPrice) * 100)
+                  : 0;
 
-                  {editingPrices ? (
-                    <div className="flex items-center justify-center space-x-1">
-                      <span className="text-xs font-bold text-stone-500">₹</span>
-                      <input
-                        type="number"
-                        min="1"
-                        value={tier.pricePerUnit}
-                        onChange={(e) => handleBulkTierChange(idx, Number(e.target.value))}
-                        className="w-20 text-center bg-white border border-stone-300 rounded-lg py-1 text-xs font-extrabold text-[#4A2E1B]"
-                      />
+                return (
+                  <div
+                    key={idx}
+                    className={`p-4 rounded-2xl border text-center flex flex-col justify-between space-y-2 transition-colors ${
+                      idx === 0
+                        ? 'bg-[#FAF7F2] border-stone-200'
+                        : 'bg-white border-stone-200/90 hover:border-[#C85A32]/40'
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-stone-400 block">
+                        {tierLabels[idx] || `Tier ${idx + 1}`}
+                      </span>
+                      <span className="text-xs font-bold text-stone-700 block">
+                        {tier.maxQuantity ? `${tier.minQuantity}–${tier.maxQuantity} units` : `${tier.minQuantity}+ units`}
+                      </span>
                     </div>
-                  ) : (
-                    <span className="font-display font-extrabold text-lg text-[#4A2E1B] block">
-                      ₹{tier.pricePerUnit.toLocaleString('en-IN')}
-                      <span className="text-[10px] text-stone-500 font-normal">/unit</span>
-                    </span>
-                  )}
-                </div>
-              ))}
+
+                    {editingPrices ? (
+                      <div className="flex items-center justify-center space-x-1 py-1">
+                        <span className="text-xs font-bold text-stone-500">₹</span>
+                        <input
+                          type="number"
+                          min="1"
+                          value={tier.pricePerUnit}
+                          onChange={(e) => handleBulkTierChange(idx, Number(e.target.value))}
+                          className="w-20 text-center bg-white border border-stone-300 rounded-lg py-1 text-xs font-extrabold text-[#4A2E1B]"
+                        />
+                      </div>
+                    ) : (
+                      <div className="py-0.5">
+                        <span className="font-display font-extrabold text-xl text-[#4A2E1B]">
+                          ₹{tier.pricePerUnit.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[11px] text-stone-500 font-medium"> / unit</span>
+                      </div>
+                    )}
+
+                    <div>
+                      {discountPct > 0 ? (
+                        <span className="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                          Save {discountPct}%
+                        </span>
+                      ) : (
+                        <span className="inline-block bg-stone-100 text-stone-600 text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+                          Base Rate
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {/* Confirm & Continue to Step 5 Review */}
-          <div className="pt-2">
+          <div className="pt-1">
             <button
               type="button"
               onClick={handleConfirm}
-              className="w-full bg-[#C85A32] hover:bg-[#b04b27] active:scale-95 text-white py-4 rounded-2xl font-extrabold text-sm shadow-lg flex items-center justify-center space-x-2 transition-all cursor-pointer hover:scale-101"
+              className="w-full bg-gradient-to-r from-[#4A2E1B] to-[#C85A32] hover:opacity-95 active:scale-[0.99] text-white py-4 rounded-2xl font-extrabold text-sm shadow-[0_10px_25px_rgba(74,46,27,0.2)] flex items-center justify-center space-x-2 transition-all cursor-pointer"
             >
-              <span>Confirm ₹{retailPrice.toLocaleString('en-IN')} & Proceed to Final Review</span>
+              <span>Confirm ₹{retailPrice.toLocaleString('en-IN')} &amp; Continue to Final Review</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
