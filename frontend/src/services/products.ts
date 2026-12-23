@@ -15,9 +15,43 @@ const getRemovedProductIds = (): Set<string> => {
   }
 };
 
+const DUMMY_PRODUCT_IDS = new Set([
+  'prod-1',
+  'prod-2',
+  'prod-3',
+  'prod-4',
+  'prod-prit-1',
+]);
+
+const API_ORIGIN = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace('/api', '')
+  : 'http://localhost:5000';
+
+const normalizeImageUrl = (url?: string): string => {
+  if (!url) return '';
+  if (url.startsWith('/uploads/')) return `${API_ORIGIN}${url}`;
+  return url;
+};
+
+const normalizeStatus = (status?: string): Product['status'] => {
+  const s = (status || '').toLowerCase();
+  if (s === 'draft') return 'Draft';
+  if (s === 'pending') return 'Pending';
+  if (s === 'rejected') return 'Rejected';
+  return 'Published';
+};
+
+const normalizeProduct = (p: Product): Product => ({
+  ...p,
+  originalImage: normalizeImageUrl(p.originalImage || (p as any).originalImageUrl),
+  enhancedImage: normalizeImageUrl(p.enhancedImage || (p as any).enhancedImageUrl || p.originalImage),
+  status: normalizeStatus(p.status),
+  isAiEnhanced: p.isAiEnhanced ?? Boolean(p.enhancedImage || (p as any).enhancedImageUrl),
+});
+
 const isInvalidProduct = (p: Product | null | undefined): boolean => {
   if (!p) return true;
-  if (p.id === 'prod-1' || p.id === 'prod-prit-1') return true;
+  if (DUMMY_PRODUCT_IDS.has(p.id)) return true;
   const title = (p.title || (p as any).name || '').toLowerCase();
   const desc = (p.descriptionEn || (p as any).description || '').toLowerCase();
   const img = (p.originalImage || (p as any).originalImageUrl || p.enhancedImage || (p as any).enhancedImageUrl || '');
@@ -77,20 +111,13 @@ export const productService = {
 
     // 1. First add stored products (newest created by user)
     for (const p of stored) {
-      if (p && p.id && !isInvalidProduct(p)) productMap.set(p.id, p);
+      if (p && p.id && !isInvalidProduct(p)) productMap.set(p.id, normalizeProduct(p));
     }
 
     // 2. Add API products
     for (const p of apiProducts) {
       if (p && p.id && !productMap.has(p.id) && !isInvalidProduct(p)) {
-        productMap.set(p.id, p);
-      }
-    }
-
-    // 3. Add seed MOCK_PRODUCTS
-    for (const p of MOCK_PRODUCTS) {
-      if (p && p.id && !productMap.has(p.id) && !isInvalidProduct(p)) {
-        productMap.set(p.id, p);
+        productMap.set(p.id, normalizeProduct(p));
       }
     }
 
@@ -219,7 +246,7 @@ export const productService = {
       console.warn('Backend createProduct API fallback:', e);
     }
 
-    const created: Product = {
+    const created: Product = normalizeProduct({
       id: createdId,
       title: newProduct.title || 'Untitled Craft Product',
       titleGujarati: newProduct.titleGujarati,
@@ -248,13 +275,12 @@ export const productService = {
       marketRange: newProduct.marketRange || { min: Math.round((newProduct.price || 1999) * 0.9), max: Math.round((newProduct.price || 1999) * 1.25) },
       pricingConfidence: 92,
       createdAt: new Date().toISOString()
-    };
+    });
 
-    // Save to localStorage & update in-memory array
+    // Save to localStorage
     const stored = getStoredProducts();
     const updated = [created, ...stored.filter(p => p.id !== created.id)];
     saveStoredProducts(updated);
-    MOCK_PRODUCTS.unshift(created);
 
     try {
       window.dispatchEvent(new Event('craft_products_updated'));
@@ -328,11 +354,10 @@ export const productService = {
       createdAt: new Date().toISOString()
     };
 
-    // Save to localStorage & update in-memory array
+    // Save to localStorage
     const stored = getStoredProducts();
     const updated = [created, ...stored.filter(p => p.id !== created.id)];
     saveStoredProducts(updated);
-    MOCK_PRODUCTS.unshift(created);
 
     try {
       window.dispatchEvent(new Event('craft_products_updated'));

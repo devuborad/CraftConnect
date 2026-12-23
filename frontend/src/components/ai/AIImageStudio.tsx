@@ -18,7 +18,7 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
 
-  const runEnhancement = useCallback(() => {
+  const runEnhancement = useCallback((forceRefresh: boolean = false) => {
     if (!originalImage) return;
     setProcessing(true);
     setError(null);
@@ -30,7 +30,7 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
 
     const imageInput = selectedImageFile || originalImage;
     aiService
-      .enhanceImage(imageInput)
+      .enhanceImage(imageInput, undefined, forceRefresh)
       .then((res) => {
         if (isMounted) {
           setStepProgress(4);
@@ -60,7 +60,7 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
   }, [originalImage, selectedImageFile]);
 
   React.useEffect(() => {
-    const cleanup = runEnhancement();
+    const cleanup = runEnhancement(false);
     return cleanup;
   }, [runEnhancement]);
 
@@ -144,7 +144,7 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
-              onClick={runEnhancement}
+              onClick={() => runEnhancement(true)}
               className="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -173,12 +173,12 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
             <img
               src={originalImage}
               alt="Original"
-              className="absolute inset-0 w-full h-full object-cover filter contrast-90 brightness-95"
+              className="absolute inset-0 w-full h-full object-contain bg-stone-100 filter contrast-90 brightness-95"
             />
 
             {/* Enhanced Image Overlay (Clipped on Left Side using clipPath) */}
             <div
-              className="absolute inset-0 overflow-hidden pointer-events-none"
+              className="absolute inset-0 overflow-hidden pointer-events-none bg-white"
               style={{
                 clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)`,
               }}
@@ -186,7 +186,7 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
               <img
                 src={result?.enhancedUrl || originalImage}
                 alt="Enhanced"
-                className="w-full h-full object-cover filter brightness-105 contrast-105 saturate-110"
+                className="w-full h-full object-contain bg-white"
               />
               <span className="absolute top-3 left-3 bg-amber-900/90 backdrop-blur text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-md shadow flex items-center space-x-1 z-10">
                 <Sparkles className="w-3 h-3 text-amber-300" />
@@ -228,11 +228,8 @@ export const AIImageStudio: React.FC<AIImageStudioProps> = ({ originalImage, sel
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
             <button
-              onClick={() => {
-                setProcessing(true);
-                setStepProgress(1);
-              }}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs font-semibold flex items-center justify-center space-x-1.5"
+              onClick={() => runEnhancement(true)}
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-100 text-xs font-semibold flex items-center justify-center space-x-1.5 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Try Again</span>

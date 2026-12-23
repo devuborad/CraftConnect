@@ -2,16 +2,16 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { authService } from '../services/authService';
-import { 
-  User, 
-  Mail, 
-  Phone, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  UserCheck, 
-  ShoppingBag, 
-  Building2, 
+import {
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Eye,
+  EyeOff,
+  UserCheck,
+  ShoppingBag,
+  Building2,
   AlertCircle,
   Sparkles,
   ArrowRight,
@@ -96,18 +96,18 @@ export const RegisterPage: React.FC = () => {
     showToast('Registration Successful! 🎉', 'Your account has been created and connected to MySQL. Please sign in.', 'success');
 
     // Automatically redirect to Login page with prefilled credential
-    navigate('/login', { 
-      state: { 
+    navigate('/login', {
+      state: {
         prefillIdentifier: email.trim() || phone.trim(),
         registeredName: name.trim()
-      } 
+      }
     });
   };
 
   return (
     <div className="max-w-xl mx-auto px-4 py-12">
       <div className="glass-card bg-white p-8 sm:p-10 rounded-3xl border border-stone-200 shadow-2xl space-y-6">
-        
+
         {/* Header with Logo */}
         <div className="text-center space-y-3">
           <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
@@ -130,11 +130,10 @@ export const RegisterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedRole('ARTISAN')}
-              className={`p-4 rounded-2xl border-2 text-left transition-all flex flex-col justify-between ${
-                selectedRole === 'ARTISAN'
-                  ? 'border-[#C85A32] bg-amber-50/70 shadow-md ring-2 ring-[#C85A32]/20'
-                  : 'border-stone-200 bg-white hover:border-stone-300'
-              }`}
+              className={`p-4 rounded-2xl border-2 text-left transition-all flex flex-col justify-between ${selectedRole === 'ARTISAN'
+                ? 'border-[#C85A32] bg-amber-50/70 shadow-md ring-2 ring-[#C85A32]/20'
+                : 'border-stone-200 bg-white hover:border-stone-300'
+                }`}
             >
               <div className="flex items-center justify-between w-full mb-2">
                 <div className="p-2 rounded-xl bg-amber-100 text-[#C85A32]">
@@ -153,11 +152,10 @@ export const RegisterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedRole('BUYER')}
-              className={`p-4 rounded-2xl border-2 text-left transition-all flex flex-col justify-between ${
-                selectedRole === 'BUYER'
-                  ? 'border-[#C85A32] bg-amber-50/70 shadow-md ring-2 ring-[#C85A32]/20'
-                  : 'border-stone-200 bg-white hover:border-stone-300'
-              }`}
+              className={`p-4 rounded-2xl border-2 text-left transition-all flex flex-col justify-between ${selectedRole === 'BUYER'
+                ? 'border-[#C85A32] bg-amber-50/70 shadow-md ring-2 ring-[#C85A32]/20'
+                : 'border-stone-200 bg-white hover:border-stone-300'
+                }`}
             >
               <div className="flex items-center justify-between w-full mb-2">
                 <div className="p-2 rounded-xl bg-amber-100 text-[#C85A32]">

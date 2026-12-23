@@ -19,9 +19,33 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/jpg',
+  'image/pjpeg',
+  'image/jfif',
   'image/png',
+  'image/x-png',
   'image/webp',
+  'image/gif',
 ];
+
+function detectImageMime(buf: Buffer, fallbackMime?: string, filename?: string): string {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    return 'image/png';
+  }
+  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    return 'image/webp';
+  }
+  const norm = (fallbackMime || '').toLowerCase().split(';')[0].trim();
+  if (norm === 'image/jpg' || norm === 'image/pjpeg' || norm === 'image/jfif') return 'image/jpeg';
+  if (norm === 'image/x-png') return 'image/png';
+  if (norm.startsWith('image/')) return norm;
+  const lower = (filename || '').toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  return 'image/jpeg';
+}
 
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, {
@@ -175,9 +199,14 @@ export class ImageService {
       }
 
 
-      mimeType =
-        input.file.mimetype.toLowerCase();
+      imageBuffer =
+        input.file.buffer;
 
+      mimeType = detectImageMime(
+        imageBuffer,
+        input.file.mimetype,
+        input.file.originalname
+      );
 
       if (
         !ALLOWED_MIME_TYPES.includes(
@@ -194,10 +223,6 @@ export class ImageService {
 
         throw error;
       }
-
-
-      imageBuffer =
-        input.file.buffer;
 
       originalUrl =
         `uploaded://${input.file.originalname}`;
@@ -385,17 +410,12 @@ export class ImageService {
 
 
       /*
-       * IMPORTANT
-       *
        * FastAPI expects:
-       *
-       * image: UploadFile
-       *
-       * Therefore the field name is "image".
+       * file: UploadFile = File(...)
        */
 
       form.append(
-        'image',
+        'file',
         imageBuffer,
         {
           filename:

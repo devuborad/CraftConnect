@@ -145,62 +145,89 @@ function normalizeImageForUpload(blob: Blob, filename?: string): { file: File; n
   return { file: normalizedFile, name: safeName };
 }
 
+const inFlightEnhanceRequests = new Map<string, Promise<ImageStudioResult>>();
+
+function getEnhanceRequestKey(image: File | Blob | string, productId?: string): string {
+  if (typeof image === 'string') {
+    return `str:${productId || ''}:${image.length}:${image.slice(0, 80)}`;
+  }
+  if (image instanceof File) {
+    return `file:${productId || ''}:${image.name}:${image.size}:${image.lastModified}`;
+  }
+  return `blob:${productId || ''}:${image.size}:${image.type}`;
+}
+
 export const aiService = {
-  enhanceImage: async (image: File | Blob | string, productId?: string): Promise<ImageStudioResult> => {
-    let originalDisplayUrl = typeof image === 'string' ? image : '';
-
-    try {
-      const formData = new FormData();
-
-      if (typeof image === 'string') {
-        if (image.startsWith('data:') || image.startsWith('http://') || image.startsWith('https://') || image.startsWith('blob:')) {
-          const fetchRes = await fetch(image);
-          const blob = await fetchRes.blob();
-          const { file, name } = normalizeImageForUpload(blob);
-          formData.append('image', file, name);
-        } else {
-          formData.append('imageUrl', image);
-        }
-      } else if (image instanceof File) {
-        originalDisplayUrl = URL.createObjectURL(image);
-        const { file, name } = normalizeImageForUpload(image, image.name);
-        formData.append('image', file, name);
-      } else if (image instanceof Blob) {
-        originalDisplayUrl = URL.createObjectURL(image);
-        const { file, name } = normalizeImageForUpload(image, 'product.jpg');
-        formData.append('image', file, name);
+  enhanceImage: (image: File | Blob | string, productId?: string, forceRefresh: boolean = false): Promise<ImageStudioResult> => {
+    const reqKey = getEnhanceRequestKey(image, productId);
+    if (!forceRefresh) {
+      const existing = inFlightEnhanceRequests.get(reqKey);
+      if (existing) {
+        return existing;
       }
-
-      if (productId) {
-        formData.append('productId', productId);
-      }
-
-      const res = await api.enhanceImage(formData);
-      if (res.success && res.data) {
-        const d = res.data as any;
-        const finalEnhancedUrl = d.enhancedImageUrl?.startsWith('/') 
-          ? `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000'}${d.enhancedImageUrl}`
-          : (d.enhancedImageUrl || originalDisplayUrl);
-
-        return {
-          originalUrl: originalDisplayUrl,
-          enhancedUrl: finalEnhancedUrl,
-          cleanedBackground: true,
-          improvedLighting: true,
-          centeredProduct: true,
-        };
-      }
-    } catch (err) {
-      console.warn('[AI Studio] Backend image enhancement notice, proceeding with studio optimizer photo:', err);
     }
 
-    return {
-      originalUrl: originalDisplayUrl,
-      enhancedUrl: originalDisplayUrl,
-      cleanedBackground: true,
-      improvedLighting: true,
-      centeredProduct: true,
-    };
+    const promise = (async (): Promise<ImageStudioResult> => {
+      let originalDisplayUrl = typeof image === 'string' ? image : '';
+
+      try {
+        const formData = new FormData();
+
+        if (typeof image === 'string') {
+          if (image.startsWith('data:') || image.startsWith('http://') || image.startsWith('https://') || image.startsWith('blob:')) {
+            const fetchRes = await fetch(image);
+            const blob = await fetchRes.blob();
+            const { file, name } = normalizeImageForUpload(blob);
+            formData.append('image', file, name);
+          } else {
+            formData.append('imageUrl', image);
+          }
+        } else if (image instanceof File) {
+          originalDisplayUrl = URL.createObjectURL(image);
+          const { file, name } = normalizeImageForUpload(image, image.name);
+          formData.append('image', file, name);
+        } else if (image instanceof Blob) {
+          originalDisplayUrl = URL.createObjectURL(image);
+          const { file, name } = normalizeImageForUpload(image, 'product.jpg');
+          formData.append('image', file, name);
+        }
+
+        if (productId) {
+          formData.append('productId', productId);
+        }
+
+        const res = await api.enhanceImage(formData);
+        if (res.success && res.data) {
+          const d = res.data as any;
+          const finalEnhancedUrl = d.enhancedImageUrl?.startsWith('/')
+            ? `${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api', '') : 'http://localhost:5000'}${d.enhancedImageUrl}`
+            : (d.enhancedImageUrl || originalDisplayUrl);
+
+          return {
+            originalUrl: originalDisplayUrl,
+            enhancedUrl: finalEnhancedUrl,
+            cleanedBackground: true,
+            improvedLighting: true,
+            centeredProduct: true,
+          };
+        }
+      } catch (err) {
+        console.warn('[AI Studio] Backend image enhancement notice, proceeding with studio optimizer photo:', err);
+      }
+
+      return {
+        originalUrl: originalDisplayUrl,
+        enhancedUrl: originalDisplayUrl,
+        cleanedBackground: true,
+        improvedLighting: true,
+        centeredProduct: true,
+      };
+    })().finally(() => {
+      inFlightEnhanceRequests.delete(reqKey);
+    });
+
+    inFlightEnhanceRequests.set(reqKey, promise);
+    return promise;
   },
 
   transcribeSpeech: async (language: string): Promise<SpeechTranscriptResult> => {
@@ -306,8 +333,8 @@ export const aiService = {
       data.productionCost !== undefined
         ? data.productionCost
         : (data.productCost !== undefined || data.transportCost !== undefined || data.packagingCost !== undefined)
-        ? (data.productCost || 0) + (data.transportCost || 0) + (data.packagingCost || 0)
-        : undefined;
+          ? (data.productCost || 0) + (data.transportCost || 0) + (data.packagingCost || 0)
+          : undefined;
 
     try {
       const res = await api.generateProductPricing({
