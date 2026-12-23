@@ -172,16 +172,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saved || 'gu'; // Default to Gujarati or saved
   });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [savedProductIds, setSavedProductIds] = useState<string[]>(['prod-2', 'prod-3']);
+  const [savedProductIds, setSavedProductIds] = useState<string[]>([]);
   const [demoProduct, setDemoProduct] = useState<Product | null>(null);
 
-  // Initial cart populated safely
-  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
-    if (MOCK_PRODUCTS && MOCK_PRODUCTS.length > 0 && MOCK_PRODUCTS[0] && MOCK_PRODUCTS[0].price) {
-      return [{ product: MOCK_PRODUCTS[0], quantity: 1 }];
-    }
-    return [];
-  });
+  // Initial cart starts empty unless user adds items
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   // Notifications state with localStorage persistence
   const NOTIF_STORAGE_KEY = 'craft_live_notifications';

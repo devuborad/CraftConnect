@@ -50,7 +50,7 @@ export const safeSetLocalStorage = (key: string, value: string): boolean => {
             }));
             localStorage.setItem('craft_registered_users', JSON.stringify(pruned));
           }
-        } catch (_) {}
+        } catch (_) { }
       }
 
       // Try saving again
@@ -71,7 +71,7 @@ export const safeSetLocalStorage = (key: string, value: string): boolean => {
             return true;
           }
         }
-      } catch (_) {}
+      } catch (_) { }
       console.warn(`[LocalStorage] Unable to save ${key} due to quota constraints.`);
       return false;
     }

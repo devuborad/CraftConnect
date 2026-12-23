@@ -13,7 +13,19 @@ export const MarketplacePage: React.FC = () => {
   const [inquiryProduct, setInquiryProduct] = useState<Product | null>(null);
 
   useEffect(() => {
-    productService.getProducts().then((res) => setProducts(res));
+    const loadProducts = () => {
+      productService.getProducts().then((res) => {
+        const published = res.filter((p) => p.status !== 'Draft' && p.status !== 'Rejected');
+        setProducts(published);
+      });
+    };
+    loadProducts();
+    window.addEventListener('craft_products_updated', loadProducts);
+    window.addEventListener('storage', loadProducts);
+    return () => {
+      window.removeEventListener('craft_products_updated', loadProducts);
+      window.removeEventListener('storage', loadProducts);
+    };
   }, []);
 
   const categories = ['ALL', 'Textiles', 'Pottery', 'Woodcraft', 'Jewellery', 'Handicrafts', 'Art', 'Home Decor'];

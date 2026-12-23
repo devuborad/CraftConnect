@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   Sparkles, 
@@ -13,12 +13,31 @@ import {
   Handshake
 } from 'lucide-react';
 import { ProductCard } from '../components/marketplace/ProductCard';
-import { MOCK_PRODUCTS, MOCK_ARTISANS } from '../services/mockData';
+import { MOCK_ARTISANS } from '../services/mockData';
+import { productService } from '../services/products';
+import type { Product } from '../types';
 import { useApp } from '../context/AppContext';
 
 export const LandingPage: React.FC = () => {
   const { role, currentUser, setRole, showToast, t, language } = useApp();
   const navigate = useNavigate();
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    const loadFeatured = () => {
+      productService.getProducts().then((res) => {
+        const published = res.filter((p) => p.status !== 'Draft' && p.status !== 'Rejected');
+        setFeaturedProducts(published.slice(0, 4));
+      });
+    };
+    loadFeatured();
+    window.addEventListener('craft_products_updated', loadFeatured);
+    window.addEventListener('storage', loadFeatured);
+    return () => {
+      window.removeEventListener('craft_products_updated', loadFeatured);
+      window.removeEventListener('storage', loadFeatured);
+    };
+  }, []);
 
   const handleStartSelling = () => {
     if (!currentUser || role === 'GUEST') {
@@ -269,11 +288,18 @@ export const LandingPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {MOCK_PRODUCTS.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {featuredProducts.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-3xl p-10 text-center space-y-3 border border-stone-200">
+            <p className="text-sm font-bold text-stone-800">No marketplace products added yet.</p>
+            <p className="text-xs text-stone-500">Add your first craft product to feature it here.</p>
+          </div>
+        )}
       </section>
 
       {/* ARTISAN STORIES */}

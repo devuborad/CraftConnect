@@ -16,25 +16,31 @@ import {
   User
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { MOCK_PRODUCTS, MOCK_ARTISANS } from '../services/mockData';
+import { MOCK_ARTISANS } from '../services/mockData';
 import { inquiryService } from '../services/inquiries';
-import type { BulkInquiry } from '../types';
+import { productService } from '../services/products';
+import type { BulkInquiry, Product } from '../types';
 import { ProductCard } from '../components/marketplace/ProductCard';
 
 export const BuyerDashboardPage: React.FC = () => {
   const { savedProductIds, cartCount, cartSubtotal, userName, currentUser, showToast, addNotification } = useApp();
   const [buyerInquiries, setBuyerInquiries] = useState<BulkInquiry[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [recounterInputId, setRecounterInputId] = useState<string | null>(null);
   const [recounterPrice, setRecounterPrice] = useState<number>(0);
   const [recounterMessage, setRecounterMessage] = useState<string>('');
 
-  const savedProducts = MOCK_PRODUCTS.filter((p) => savedProductIds.includes(p.id));
+  const savedProducts = allProducts.filter((p) => savedProductIds.includes(p.id));
 
   const loadBuyerInquiries = async (isInitial = false) => {
     if (isInitial) setLoading(true);
-    const all = await inquiryService.getInquiries();
+    const [all, prods] = await Promise.all([
+      inquiryService.getInquiries(),
+      productService.getProducts(),
+    ]);
     setBuyerInquiries(all);
+    setAllProducts(prods);
     if (isInitial) setLoading(false);
   };
 

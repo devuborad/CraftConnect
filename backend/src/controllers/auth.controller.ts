@@ -322,12 +322,12 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
           phone: req.user.phone,
           role: req.user.role,
           buyerProfile: {
-             buyerId: req.user.buyerId,
-             companyName: (req.user as any).companyName || (req.user as any).businessName || '',
+            buyerId: req.user.buyerId,
+            companyName: (req.user as any).companyName || (req.user as any).businessName || '',
           },
           artisanProfile: {
-             artisanId: req.user.artisanId,
-             businessName: (req.user as any).businessName || '',
+            artisanId: req.user.artisanId,
+            businessName: (req.user as any).businessName || '',
           }
         }
       });
@@ -431,19 +431,19 @@ export const updateProfile = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
     const userId = req.user.id;
-    const { 
-      name, 
-      email, 
-      phone, 
-      password, 
-      businessName, 
-      craftType, 
-      experienceYears, 
-      location, 
-      state, 
-      bio, 
+    const {
+      name,
+      email,
+      phone,
+      password,
+      businessName,
+      craftType,
+      experienceYears,
+      location,
+      state,
+      bio,
       profileImage,
-      avatar 
+      avatar
     } = req.body;
 
     const profileImg = profileImage || avatar;
